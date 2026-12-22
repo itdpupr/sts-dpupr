@@ -3,6 +3,8 @@ const fail = (error, status = 400) => json({ error }, status);
 
 export default {
   async fetch(req, env) {
+        if (!env.APP_PASSWORD || req.headers.get('authorization') !== 'Basic ' + btoa('sts:' + env.APP_PASSWORD))
+      return new Response('Perlu login', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="STS"' } });
     const [, api, res, id] = new URL(req.url).pathname.split('/');
     if (api !== 'api') return env.ASSETS.fetch(req);
     const db = env.DB, m = req.method;
