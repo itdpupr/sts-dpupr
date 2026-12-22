@@ -140,6 +140,7 @@ function tampilBap(){
 const otomatis=()=>{const F=P.bap.elements;F.nilai.value=rp(Math.round(bulanan(cfgForm())*F.jml.value))};
 function isiBap(b){
  editBap=b||null;const F=P.bap.elements;P.bap.reset();
+ $('#potongan').open=!!(b&&(b.retensi||b.uangMuka)); // terbuka hanya bila ada isinya
  const list=daftarTtd(),awal=b?b.cfg:penanda();
  for(const[k,jab,n]of TTD){
   // Jabatan yang sesuai tampil paling atas; ejaan lain untuk orang yang sama digabung.

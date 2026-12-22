@@ -179,8 +179,10 @@ aside{overflow:auto}nav summary{cursor:pointer;font-weight:800;padding:8px 6px;f
  <label>Pengguna Anggaran<select name="pa"></select></label>
  <label>PPTK<select name="pptk"></select></label>
  <label>Bendahara Pengeluaran<select name="bendahara"></select></label>
+ <details id="potongan" class="lebar"><summary>Potongan: retensi/jaminan dan uang muka</summary><div class="form">
  <label>Uang retensi/jaminan (Rp)<input name="retensi" class="rp" inputmode="decimal" value="0"></label>
  <label>Pengembalian uang muka (Rp)<input name="uangMuka" class="rp" inputmode="decimal" value="0"></label>
+ </div></details>
  <label id="segar" class="lebar"><span><input type="checkbox" name="segar">Perbarui dengan data Pengaturan terbaru</span></label>
  <p id="catat" class="lebar" role="status"></p>
  <div class="aksi"><button class="pri">Simpan BAP</button><button type="button" id="bapCetak">Cetak / PDF</button><button type="button" id="bapBaru">BAP baru</button></div>

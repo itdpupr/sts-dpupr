@@ -41,3 +41,11 @@ img.segel{width:min(220px,55%)}
 .ikonbesar{width:84px;height:84px;padding:16px;border-radius:20px;background:#eaf0fb;fill:none;stroke:#2446a8;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .layanan .card+.card .ikonbesar{background:#fbf3df;stroke:#8a6418}
 @media(max-width:560px){.sambut{flex-direction:column;align-items:flex-start;padding:22px}}
+#potongan{margin:4px 0 12px}#potongan summary{cursor:pointer;font-weight:700;color:var(--accent);padding:8px 0}#potongan .form{animation:none}
+/* Desktop: pratinjau digulir sendiri per halaman, form tetap di tempat. */
+@media(min-width:1001px){
+ #bap>.dua,#kw,#ringkasan{grid-template-columns:380px minmax(0,1fr)}
+ #bap>.dua>form,#kw>form,#ringkasan>.card{max-height:calc(100vh - 130px);overflow-y:auto;animation:none}
+ #pvbap:not(.besar),#pvkw:not(.besar),#pvrk:not(.besar){display:block;max-width:920px;width:100%;height:calc(100vh - 130px);overflow-y:auto;scroll-snap-type:y proximity;padding:0 10px 10px 0}
+ #pvbap:not(.besar)>svg,#pvkw:not(.besar)>svg,#pvrk:not(.besar)>svg{scroll-snap-align:start;margin:0 0 16px!important}
+}
