@@ -164,7 +164,7 @@ export default {
       return row ? json(row) : fail('Data tidak ditemukan', 404);
     } catch (e) {
       console.error(e);
-      return fail('Server gagal memproses', 500);
+return fail('Server gagal memproses: ' + e.message, 500);
     }
   }
 };
