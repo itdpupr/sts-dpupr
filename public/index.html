@@ -140,9 +140,12 @@ function wrap(text,max){
 // Koordinat dalam pt, mengikuti contoh PDF (612 × 1008).
 function surat(d){
  const T=(x,y,s,a='')=>`<text x="${x}" y="${y}" ${a}>${esc(s)}</text>`,C='text-anchor="middle"',B='font-weight="700"',R='text-anchor="end"';
- const p=(d.pekerjaan||'').trim().split(' '),akhir=p.length>1?p.pop():'';
- const baris=[`${d.keterangan||''} atas Pekerjaan ${p.join(' ')}`,`${akhir} ${d.lokasi||''} oleh ${d.cv||''} No.`,`Kontrak ${nomor(d)} Tanggal ${tgl(d.tanggal)}.`].flatMap(s=>wrap(s,286));
- let y=358;let o=baris.map((s,i)=>T(306,y+i*13.5,s,C)).join('');
+ const baris=wrap(`${d.keterangan||''} atas Pekerjaan ${d.pekerjaan||''} ${d.lokasi||''} oleh ${d.cv||''} No. Kontrak ${nomor(d)} Tanggal ${tgl(d.tanggal)}.`,286);
+ // Rata kiri-kanan (x 163–449); baris terakhir tetap rata kiri.
+ let y=358,o=baris.map((s,i)=>{const w=s.split(' '),Y=358+i*13.5;
+  if(i===baris.length-1||w.length<2)return T(163,Y,s);
+  const lebar=k=>ctx.measureText(k).width,sela=(286-w.reduce((n,k)=>n+lebar(k),0))/(w.length-1);let x=163;
+  return w.map((k,n)=>{if(n===w.length-1)return T(449,Y,k,R);const t=T(x,Y,k);x+=lebar(k)+sela;return t}).join('')}).join('');
  y+=(baris.length-1)*13.5;const total=d.total?rp(d.total):'';
  o+=T(512,y,total,R);
  if(isDenda(d.keterangan))o+=T(296,y+26,'(Nilai dasar pengenaan denda x keterlambatan x (1/1000))',C)+T(296,y+39.5,`(${rp(d.nilai||0)} x ${d.hari||0} x (1/1000)) = ${total}`,C);
@@ -214,7 +217,7 @@ function setup(){
  const baris=o=>`<div class="row${o.id?'':' baru'}" data-id="${o.id||''}"><input aria-label="${t}" placeholder="${o.id?t:'Tambah '+t}" value="${esc(o.nama)}">${i?`<input aria-label="${i}" placeholder="${i}" value="${esc(o.info)}">`:''}${o.id?ikon('simpan','Simpan')+ikon('hapus','Hapus'):ikon('tambah','Tambah')+'<span class="kosong"></span>'}</div>`;
  $('#setup').innerHTML=`<div class="tabs">${Object.entries(JENIS).map(([j,[n]])=>`<button data-tab="${j}" class="${j===tab?'pri':''}">${n}<small>${db.opsi.filter(o=>o.jenis===j).length}</small></button>`).join('')}</div><div class="card panel"><h2>${t}${i?' dan '+i:''}</h2>${[{},...list].map(baris).join('')}</div>`;
 }
-const cetak=d=>{$('#print').innerHTML=surat(d);document.fonts.ready.then(()=>print())};
+const cetak=d=>{document.fonts.ready.then(()=>{$('#print').innerHTML=surat(d);print()})};
 $('#menu').onclick=()=>document.body.classList.toggle('hide');
 $('nav').onclick=e=>{const p=e.target.dataset.p;if(p){if(p==='buat')isi();buka(p)}};
 f.oninput=e=>{if(e.target.classList.contains('rp'))e.target.value=num(e.target.value)?rp(num(e.target.value)):'';
@@ -256,5 +259,6 @@ const nomorHal=()=>$('#hal').textContent=`${ke()+1} / ${langkah.length}`;
 const geser=n=>slides.scrollTo({left:(ke()+n)*slides.clientWidth,behavior:'smooth'});
 slides.onscroll=nomorHal;$('#kiri').onclick=()=>geser(-1);$('#kanan').onclick=()=>geser(1);nomorHal();
 $('#preview').onclick=e=>e.currentTarget.classList.toggle('besar');
+document.fonts.load('9.2px Carlito').then(()=>tampil()).catch(()=>{});
 buka('beranda');muat().then(()=>isi());
 </script></body></html>
