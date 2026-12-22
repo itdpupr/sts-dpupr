@@ -136,6 +136,8 @@ aside{overflow:auto}nav summary{cursor:pointer;font-weight:800;padding:8px 6px;f
 <p id="salah" role="alert"></p><button class="pri">Masuk</button></form></div></div>
 <main><header class="glass card" style="padding:10px 14px"><button id="menu" aria-label="Tampilkan/sembunyikan menu">☰</button><h1 id="judul"></h1><label id="pilihTA" hidden>Tahun Anggaran<select id="ta"></select></label></header>
 <section id="beranda">
+<div class="layanan"><div class="card"><h2>Surat Tanda Setoran</h2><p>Buat, cetak, dan arsipkan STS.</p><button class="pri" data-ke="buat">Menuju Layanan</button></div>
+<div class="card"><h2>Pencairan Outsourcing</h2><p>Berita Acara Pembayaran, kwitansi, dan ringkasan kontrak.</p><button class="pri" data-ke="daftar">Menuju Layanan</button></div></div>
 <div class="card"><h2>Selamat datang di GASPOL</h2><p>Buat, cetak, dan simpan Surat Tanda Setoran dalam satu tempat. Nomor kontrak, denda, dan terbilang dihitung otomatis.</p>
 <div class="slides" tabindex="0" aria-label="Tutorial"></div>
 <div class="geser"><button id="kiri" aria-label="Sebelumnya">‹</button><span id="hal"></span><button id="kanan" aria-label="Berikutnya">›</button></div></div></section>
@@ -189,7 +191,7 @@ aside{overflow:auto}nav summary{cursor:pointer;font-weight:800;padding:8px 6px;f
  <label>Tanggal kwitansi<input type="date" name="tgl"></label><label>Cheque No.<input name="cheque"></label><label>Kontan<input name="kontan"></label>
  <div class="aksi"><button class="pri">Simpan Kwitansi</button><button type="button" id="kwCetak">Cetak / PDF</button><button type="button" id="kwPaket">Cetak paket (3 hal.)</button></div>
 </form><div id="pvkw" class="pv"></div></section>
-<section id="ringkasan" class="dua"><div class="card"><p>Terisi otomatis dari Pengaturan › Pencairan.</p>
+<section id="ringkasan" class="dua"><div class="card"><p>Terisi otomatis dari Pengaturan › BAP Satpam.</p>
 <label>Tanggal surat<input type="date" id="trk"></label><button class="pri" id="rkCetak">Cetak / PDF</button></div><div id="pvrk" class="pv"></div></section>
 <section id="setup"></section></main>
 <div id="msg" class="glass" role="status"></div><div id="print"></div>
@@ -284,7 +286,10 @@ async function api(path,method='GET',body){
  if(!r.ok){if(r.status===401&&path!=='login')luar(true);say(j.error);throw Error(j.error)}
  return j;
 }
-const muat=async()=>{db=await api('data');pilihTA(taAktif);arsip();setup();hak();luar(false)};
+// Penandatangan tunggal diturunkan menjadi pilihan PA, Bendahara, dan PPTK.
+const PERAN={'Pengguna Anggaran':'pa','Bendahara Pengeluaran':'bendahara',PPTK:'pptk'};
+const orang=o=>{try{return JSON.parse(o.info)}catch{return{}}};
+const muat=async()=>{db=await api('data');for(const o of db.opsi.filter(o=>o.jenis==='ttd')){const x=orang(o);if(PERAN[x.jabatan])db.opsi.push({jenis:PERAN[x.jabatan],nama:o.nama,info:x.nip})}pilihTA(taAktif);arsip();setup();hak();luar(false)};
 function hak(){
  $('[data-p=setup]').hidden=!db.admin;$('#akun').textContent=`Keluar (${db.user})`;
 }
@@ -324,12 +329,13 @@ function arsip(){
  $('tbody').innerHTML=tersaring().map(d=>`<tr><td>${esc(nomor(d))}</td><td>${tgl(d.tanggal)}</td><td>${esc(d.keterangan)}</td><td>${esc(d.cv)}</td><td>${esc(d.pekerjaan)}</td><td style="min-width:220px">${esc(d.lokasi)}</td><td>${rp(d.total)}</td><td style="white-space:nowrap" data-id="${d.id}">${['Lihat','Edit','Cetak',...(db.admin?['Hapus']:[])].map(a=>ikon(a)).join('')}</td></tr>`).join('')||'<tr><td colspan="8">Belum ada STS. Buat dari menu STS.</td></tr>';
 }
 let tab='rekening';
-const GRUP={'Surat Tanda Setoran':['rekening','keterangan','pekerjaan','cv','tahun'],'Penandatangan':['pa','bendahara'],'Pencairan':['kontrak'],'Berita Acara Pembayaran':['bap'],'Akun':['akun']};
-const NAMA={kontrak:'Kontrak dan Anggaran',bap:'Setting BAP',akun:'Akun Pengguna'};
+const GRUP={'Surat Tanda Setoran':['rekening','keterangan','pekerjaan','cv','tahun'],'Penandatangan':['ttd'],'Berita Acara Pembayaran':['satpam','kebersihan'],'Akun':['akun']};
+const NAMA={ttd:'Penandatangan',satpam:'BAP Satpam',kebersihan:'BAP Kebersihan',akun:'Akun Pengguna'};
 function setup(){
  const menu=`<nav class="grup card" aria-label="Kategori pengaturan">${Object.entries(GRUP).map(([g,l])=>`<div><h3>${g}</h3>${l.map(j=>`<button type="button" data-tab="${j}" class="${j===tab?'pri':''}">${NAMA[j]||JENIS[j][0]}</button>`).join('')}</div>`).join('')}</nav>`;
  let isi;
- if(tab==='kontrak'||tab==='bap')isi=db.setelan.ta?setupPencairan(tab):'';
+ if(tab==='satpam'||tab==='kebersihan')isi=db.setelan.ta?setupPencairan(tab):'';
+ else if(tab==='ttd')isi=setupTtd();
  else if(tab==='akun')isi=`<form id="fa" class="card form"><h2>Tambah akun</h2><label>Username<input name="nama" required pattern="[A-Za-z]{3,20}" title="3–20 huruf" autocomplete="off"></label><label>Password (minimal 8 karakter)<input name="pass" type="password" required minlength="8" autocomplete="new-password"></label><label>Peran<select name="peran"><option value="admin">Admin</option><option value="petugas">Petugas</option></select></label><div class="aksi"><button class="pri">Tambah akun</button></div></form>
  <div class="card scroll"><table><thead><tr><th>Username</th><th>Peran</th><th>Aksi</th></tr></thead><tbody>${(db.akun||[]).map(a=>`<tr><td>${esc(a.nama)}</td><td>${esc(a.peran)}</td><td>${a.nama===db.user?'Sedang dipakai':`<button type="button" data-akun="${esc(a.nama)}">Hapus</button>`}</td></tr>`).join('')||'<tr><td colspan="3">Belum ada akun tambahan.</td></tr>'}</tbody></table></div>`;
  else{const [t,i]=JENIS[tab],list=db.opsi.filter(o=>o.jenis===tab);
@@ -341,6 +347,21 @@ $('#setup').addEventListener('submit',async e=>{if(e.target.id!=='fa')return;e.p
  await api('akun','POST',Object.fromEntries(new FormData(e.target)));await muat();say('Akun ditambahkan')});
 $('#setup').addEventListener('click',async e=>{const n=e.target.dataset.akun;if(!n||!confirm(`Hapus akun ${n}?`))return;
  await api('akun/'+n,'DELETE');await muat();say('Akun dihapus')});
+function setupTtd(){
+ const jab=db.opsi.filter(o=>o.jenis==='jabatan').map(o=>o.nama);
+ const baris=o=>{const x=o.id?orang(o):{};return`<div class="ttd" data-id="${o.id||''}"><label>Nama<input name="nama" value="${esc(o.nama)}"></label><label>NIP<input name="nip" value="${esc(x.nip)}"></label><label>Jabatan<span><select name="jabatan"><option value="">Pilih</option>${jab.map(n=>`<option${n===x.jabatan?' selected':''}>${esc(n)}</option>`).join('')}</select><button type="button" data-jab title="Tambah jabatan" aria-label="Tambah jabatan">+</button></span></label><span>${o.id?ikon('simpan','Simpan')+ikon('hapus','Hapus'):ikon('tambah','Tambah')}</span></div>`};
+ return`<div class="card panel"><h2>Penandatangan</h2>${[{},...db.opsi.filter(o=>o.jenis==='ttd')].map(baris).join('')}</div>`;
+}
+async function aksiTtd(t){
+ if('jab' in t.dataset){const n=prompt('Nama jabatan baru')?.trim();if(!n)return;
+  const sel=t.previousElementSibling;
+  if(!db.opsi.some(o=>o.jenis==='jabatan'&&o.nama===n)){await api('opsi','POST',{jenis:'jabatan',nama:n});db.opsi.push({jenis:'jabatan',nama:n});document.querySelectorAll('.ttd select').forEach(s=>s.add(new Option(n)))}
+  sel.value=n;return}
+ const r=t.closest('.ttd'),{id}=r.dataset,hapus=t.dataset.a==='hapus',v=k=>r.querySelector(`[name=${k}]`).value.trim();
+ if(hapus&&!confirm('Hapus penandatangan ini?'))return;
+ if(!hapus&&!(v('nama')&&v('jabatan')))return say('Isi nama dan jabatan');
+ await api('opsi'+(id?'/'+id:''),hapus?'DELETE':id?'PUT':'POST',hapus?undefined:{jenis:'ttd',nama:v('nama'),info:JSON.stringify({nip:v('nip'),jabatan:v('jabatan')})});
+ await muat();say(hapus?'Dihapus':'Disimpan')}
 const cetak=d=>{document.fonts.ready.then(()=>{$('#print').innerHTML=surat(d);print()})};
 $('#menu').onclick=()=>document.body.classList.toggle('hide');
 $('aside nav').onclick=e=>{const p=e.target.dataset.p;if(p){if(p==='buat')isi();buka(p);bukaPencairan(p)}};
@@ -368,6 +389,7 @@ const tc=document.createElement('button');tc.textContent='Cetak';tc.className='p
 tc.onclick=()=>edit?cetak(edit):say('Simpan STS sebelum mencetak');$('header').append(tc);
 $('#setup').onclick=async e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.tab){tab=t.dataset.tab;return setup()}
+ if(t.closest('.ttd'))return aksiTtd(t);
  if(!t.closest('.row'))return;
  const r=t.closest('.row'),[n,i]=r.querySelectorAll('input'),{id}=r.dataset,hapus=t.dataset.a==='hapus';
  if(hapus&&!confirm('Hapus pilihan ini?'))return;
@@ -388,6 +410,7 @@ const ke=()=>Math.round(slides.scrollLeft/(slides.clientWidth||1));
 const nomorHal=()=>$('#hal').textContent=`${ke()+1} / ${langkah.length}`;
 const geser=n=>slides.scrollTo({left:(ke()+n)*slides.clientWidth,behavior:'smooth'});
 slides.onscroll=nomorHal;$('#kiri').onclick=()=>geser(-1);$('#kanan').onclick=()=>geser(1);nomorHal();
+document.querySelectorAll('[data-ke]').forEach(b=>b.onclick=()=>$(`aside nav [data-p=${b.dataset.ke}]`).click());
 $('#preview').onclick=e=>e.currentTarget.classList.toggle('besar');
 </script><script src="pencairan.js"></script><script>
 document.fonts.load('9.2px Carlito').then(()=>tampil()).catch(()=>{});

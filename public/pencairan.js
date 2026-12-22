@@ -191,28 +191,31 @@ $('#rkCetak').onclick=()=>cetakHalaman('Ringkasan Kontrak',cetakanRingkasan(db.s
 document.querySelectorAll('.pv').forEach(p=>p.onclick=()=>p.classList.toggle('besar'));
 
 /* --- tab Pengaturan > Pencairan --- */
-const SET={kontrak:[['Kontrak dan anggaran',[['dpa','Nomor DPA/DPPA'],['dpaTgl','Tanggal DPA/DPPA','date'],['kode','Kode kegiatan / rekening belanja'],['spk','Nomor SPK/Kontrak'],['spkTgl','Tanggal SPK/Kontrak','date'],['total','Total anggaran kontrak (Rp)','rp'],['ppn','PPN DAU (Rp)','rp'],['bulanKontrak','Jumlah bulan kontrak','number'],['orang','Jumlah personel','number']]],
- ['Pihak Pertama',[['paNama','Pengguna Anggaran','pa']]],
- ['Pihak Kedua',[['direktur','Nama Direktur'],['perusahaan','Nama Perusahaan'],['alamat','Alamat'],['npwp','NPWP'],['bank','Bank / nomor rekening']]]],
- bap:[['Penomoran dan cetakan',[['formatBap','Format nomor BAP ({no} dan {tahun})'],['rangkap','Rangkap BAP'],['kantor','Alamat kantor Dinas']]],
- ['Pejabat',[['pptk','Nama PPTK'],['pptkNip','NIP PPTK'],['bendNama','Bendahara Pengeluaran','bendahara']]],
- ['Uraian pekerjaan',[['uraian','Uraian pekerjaan'],['sumber','Sumber dana (BAP)'],['sumberPanjang','Sumber dana (Ringkasan)'],['cara','Cara pembayaran'],['jangka','Jangka waktu pelaksanaan']]]]};
+const SET=[
+ ['Kontrak',[['dpa','Nomor DPA/DPPA'],['dpaTgl','Tanggal DPA/DPPA','date'],['spk','Nomor SPK/Kontrak'],['spkTgl','Tanggal SPK/Kontrak','date'],['kode','Kode kegiatan / rekening belanja'],['uraian','Uraian pekerjaan'],['jangka','Jangka waktu pelaksanaan'],['bulanKontrak','Jumlah bulan kontrak','number'],['orang','Jumlah personel','number']]],
+ ['Anggaran dan pembayaran',[['total','Total anggaran kontrak (Rp)','rp'],['ppn','PPN DAU (Rp)','rp'],['sumber','Sumber dana (BAP)'],['sumberPanjang','Sumber dana (Ringkasan)'],['cara','Cara pembayaran']]],
+ ['Penyedia (Pihak Kedua)',[['perusahaan','Nama Perusahaan'],['direktur','Nama Direktur'],['alamat','Alamat'],['npwp','NPWP'],['bank','Bank / nomor rekening']]],
+ ['Penandatangan',[['paNama','Pengguna Anggaran','pa'],['pptk','PPTK','pptk'],['bendNama','Bendahara Pengeluaran','bendahara']]],
+ ['Penomoran dan cetakan',[['formatBap','Format nomor BAP ({no} dan {tahun})'],['rangkap','Rangkap BAP'],['kantor','Alamat kantor Dinas']]]];
+// Kebersihan punya data kontrak sendiri; awalnya kosong kecuali isian umum Dinas.
+const UMUM=['paNama','paNip','pptk','pptkNip','bendNama','bendNip','kantor','rangkap','formatBap'];
+const dataSet=jenis=>jenis==='satpam'?db.setelan:db.taK?.[taAktif]||Object.fromEntries(UMUM.map(k=>[k,db.setelan[k]]));
 function setupPencairan(jenis){
- const s=db.setelan,mati=db.admin?'':' disabled';
+ const s=dataSet(jenis),mati=db.admin?'':' disabled';
  const isian=([k,l,t])=>{
-  if(t==='pa'||t==='bendahara'){const list=db.opsi.filter(o=>o.jenis===t).map(o=>o.nama);if(!list.includes(s[k]))list.push(s[k]);
+  if(['pa','pptk','bendahara'].includes(t)){const list=db.opsi.filter(o=>o.jenis===t).map(o=>o.nama);if(!list.includes(s[k]))list.push(s[k]);
    return`<label>${l}<select name="${k}"${mati}>${list.map(n=>`<option${n===s[k]?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`}
-  return`<label>${l}<input name="${k}" type="${t==='rp'?'text':t||'text'}" class="${t==='rp'?'rp':''}" value="${esc(t==='rp'?rp(s[k]):s[k])}"${t==='number'?' min="1"':''} required${mati}></label>`};
+  return`<label>${l}<input name="${k}" type="${t==='rp'?'text':t||'text'}" class="${t==='rp'?'rp':''}" value="${esc(t==='rp'?(s[k]?rp(s[k]):''):s[k])}"${t==='number'?' min="1"':''} required${mati}></label>`};
  return`<div class="card tahunbar"><b>Berlaku untuk Tahun Anggaran ${taAktif}</b><span><input id="taBaru" type="number" min="2000" max="2100" value="${Math.max(...Object.keys(db.ta))+1}" aria-label="Tahun anggaran baru"><button type="button" id="tambahTA">Tambah tahun</button></span></div>
- <form id="fs">${SET[jenis].map(([j,f])=>`<fieldset class="card form"><h2>${j}</h2>${f.map(isian).join('')}</fieldset>`).join('')}<div class="aksi"><button class="pri">Simpan pengaturan</button></div></form>`;
+ <form id="fs" data-jenis="${jenis}">${SET.map(([j,f])=>`<fieldset class="card form"><h2>${j}</h2>${f.map(isian).join('')}</fieldset>`).join('')}<div class="aksi"><button class="pri">Simpan pengaturan</button></div></form>`;
 }
 $('#setup').addEventListener('input',e=>{if(e.target.closest('#fs')&&e.target.classList.contains('rp'))e.target.value=ketik(e.target.value)});
 $('#setup').addEventListener('submit',async e=>{e.preventDefault();if(e.target.id!=='fs')return;
- const s={...db.setelan,...Object.fromEntries(new FormData(e.target))};
+ const jenis=e.target.dataset.jenis,s={...dataSet(jenis),...Object.fromEntries(new FormData(e.target))};
  for(const k of['total','ppn'])if(e.target.elements[k])s[k]=num(s[k]);for(const k of['bulanKontrak','orang'])s[k]=Number(s[k]);
- for(const[k,jenis,nip]of[['paNama','pa','paNip'],['bendNama','bendahara','bendNip']]){const o=db.opsi.find(o=>o.jenis===jenis&&o.nama===s[k]);if(o)s[nip]=o.info}
+ for(const[k,jenis,nip]of[['paNama','pa','paNip'],['bendNama','bendahara','bendNip'],['pptk','pptk','pptkNip']]){const o=db.opsi.find(o=>o.jenis===jenis&&o.nama===s[k]);if(o)s[nip]=o.info}
  if(!(s.total>0&&s.ppn>=0&&s.ppn<s.total&&s.bulanKontrak>=1&&s.orang>=1))return say('Periksa total kontrak, PPN, bulan, dan personel');
- await api('setelan/'+taAktif,'PUT',s);await muat();say('Pengaturan disimpan')});
+ await api('setelan/'+(jenis==='satpam'?Number(taAktif):10000+Number(taAktif)),'PUT',s);await muat();say('Pengaturan disimpan')});
 
 /* --- Tahun Anggaran --- */
 const bapTA=()=>db.bap.filter(b=>tahunKontrak(b.cfg)===String(taAktif));

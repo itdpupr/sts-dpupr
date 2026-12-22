@@ -43,6 +43,11 @@ const TABEL = ['CREATE TABLE IF NOT EXISTS opsi(id INTEGER PRIMARY KEY, jenis TE
 ('pa','Ir. EDY SUPRIADI EFFENDY, S.ST','19690212 198903 1 008'),
 ('bendahara','RAHMAWATI,S Ak','19840704 200904 2 003'),('tahun','2025',''),('tahun','2026',''))
 INSERT INTO opsi(jenis,nama,info) SELECT * FROM d WHERE NOT EXISTS(SELECT 1 FROM opsi)`,
+  // Penandatangan tunggal: daftar jabatan, lalu pindahan data PA dan Bendahara lama.
+  `WITH d(nama) AS (VALUES('Pengguna Anggaran'),('Bendahara Pengeluaran'),('PPTK'))
+INSERT INTO opsi(jenis,nama) SELECT 'jabatan',nama FROM d WHERE NOT EXISTS(SELECT 1 FROM opsi WHERE jenis='jabatan')`,
+  `INSERT INTO opsi(jenis,nama,info) SELECT 'ttd',nama,json_object('nip',info,'jabatan',CASE jenis WHEN 'pa' THEN 'Pengguna Anggaran' ELSE 'Bendahara Pengeluaran' END) FROM opsi WHERE jenis IN('pa','bendahara')`,
+  `DELETE FROM opsi WHERE jenis IN('pa','bendahara')`,
   'CREATE TABLE IF NOT EXISTS bap(id INTEGER PRIMARY KEY, data TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS setelan(id INTEGER PRIMARY KEY, data TEXT NOT NULL)'];
 const TA_AWAL = 2026;
@@ -102,13 +107,15 @@ export default {
         const [opsi, sts, bap, setelan] = await db.batch([run('SELECT * FROM opsi ORDER BY nama'), run('SELECT * FROM sts ORDER BY id DESC'),
           run('SELECT * FROM bap ORDER BY id DESC'), run('SELECT id,data FROM setelan ORDER BY id')]);
         const ta = { [TA_AWAL]: { ...SETELAN, ta: TA_AWAL } };
+        const taK = {}; // Kebersihan disimpan dengan id = 10000 + tahun
         for (const r of setelan.results) {
+          if (r.id > 10000) { taK[r.id - 10000] = JSON.parse(r.data); continue; }
           const th = r.id === 1 ? TA_AWAL : r.id;
           ta[th] = { ...SETELAN, ...JSON.parse(r.data), ta: th };
         }
         const daftarAkun = admin ? (await run('SELECT nama,peran FROM akun ORDER BY nama').all()).results : [];
         return json({ admin, user: saya.user, akun: daftarAkun, opsi: opsi.results, sts: sts.results.map(r => ({ ...JSON.parse(r.data), id: r.id, urut: r.urut })),
-          bap: bap.results.map(r => ({ ...JSON.parse(r.data), id: r.id })), ta });
+          bap: bap.results.map(r => ({ ...JSON.parse(r.data), id: r.id })), ta, taK });
       }
       if (res === 'akun') {
         if (!admin) return fail('Login admin diperlukan', 401);
@@ -134,8 +141,8 @@ export default {
       const b = await req.json();
       if (res === 'setelan') {
         const th = Number(id);
-        if (!(Number.isInteger(th) && th >= 2000 && th <= 2100)) return fail('Tahun anggaran tidak valid');
-        await run('INSERT INTO setelan(id,data) VALUES(?1,?2) ON CONFLICT(id) DO UPDATE SET data=?2', th, JSON.stringify({ ...b, ta: th })).run();
+        if (!(Number.isInteger(th) && th % 10000 >= 2000 && th % 10000 <= 2100 && th < 20000)) return fail('Tahun anggaran tidak valid');
+        await run('INSERT INTO setelan(id,data) VALUES(?1,?2) ON CONFLICT(id) DO UPDATE SET data=?2', th, JSON.stringify({ ...b, ta: th % 10000 })).run();
         return json({});
       }
       if (res === 'bap') {

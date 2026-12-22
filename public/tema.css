@@ -33,3 +33,5 @@ body>#login .merek{background:radial-gradient(circle at 30% 20%,#2b4a9b,#14213d 
 img.segel{width:min(220px,55%)}
 #fl h2{color:var(--ink);border:0}#fl .pri{background:linear-gradient(135deg,#2446a8,#1b3280)}
 @media(max-width:900px){#setup{grid-template-columns:minmax(0,1fr)}header{flex-wrap:wrap}}
+.layanan{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-bottom:16px}.layanan .card{display:flex;flex-direction:column;align-items:flex-start;border-top:3px solid var(--emas)}.layanan button{margin-top:auto}
+.ttd{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px 12px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}.ttd label{margin:0}.ttd label>span{display:flex;gap:6px}.ttd>span{display:flex;gap:6px}
