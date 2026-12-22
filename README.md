@@ -12,3 +12,9 @@ Penting: batasi akses seluruh situs dengan Cloudflare Access (Zero Trust). Tanpa
 Uji lokal: `npx wrangler d1 execute sts --local --file=schema.sql`, buat `.dev.vars` berisi `ADMIN_PASSWORD=rahasia`, lalu `npx wrangler dev`.
 
 Cetak: skala 100%, tanpa header/footer, kertas 8,5 × 14 inci.
+
+## Pencairan Outsourcing
+- Cukup `npx wrangler deploy`; tabel `bap` dan `setelan` dibuat otomatis. Jangan jalankan ulang `schema.sql` (pilihan akan ganda).
+- Opsional, isi BAP 2026 dari Excel (sekali): `npx wrangler d1 execute sts --remote --file=data-bap-2026.sql`
+- Atur data kontrak di Pengaturan › Pencairan (admin).
+- PDF: klik Cetak / PDF, pilih "Simpan sebagai PDF", kertas Legal, skala 100%, tanpa header/footer.

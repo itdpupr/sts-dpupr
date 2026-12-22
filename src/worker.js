@@ -2,35 +2,49 @@ const json = (d, status = 200) => Response.json(d, { status });
 const fail = (error, status = 400) => json({ error }, status);
 
 const SESI = 8 * 3600;
+// Nilai awal Pengaturan > Pencairan (dari Excel 2026). Disimpan di server agar tidak terbaca tanpa login.
+const SETELAN = {
+  "dpa": "DPA/A.1/1.03.0.00.0.00.01.0000/001/2026",
+  "dpaTgl": "2026-01-02",
+  "kode": "1.03.01.2.09.0009.5.1.02.02.001.00031",
+  "spk": "EP-01KJ4600HNT2ES07W1H85SYHH2",
+  "spkTgl": "2026-02-24",
+  "total": 84000000,
+  "ppn": 8324352,
+  "paNama": "Ir. EDY SUPRIADI EFENDY, S.ST",
+  "paNip": "19690212 198903 1 008",
+  "direktur": "AKHMAD RIJANI S.Sos",
+  "perusahaan": "PT. HANDIL BAKTI UTAMA",
+  "alamat": "Jln. AES Nasution RT. 02 RW. 01 Marabahan",
+  "npwp": "84.567.157.7-731.000",
+  "bank": "Bank Kalsel Cab. Marabahan     012.00.07.00536.9",
+  "bulanKontrak": 12,
+  "orang": 2,
+  "pptk": "Ir. ERY FONIATI, ST. MT",
+  "pptkNip": "19850212 200904 2 006",
+  "bendNama": "RAHMAWATI, S.Ak",
+  "bendNip": "19840704 200904 2 003",
+  "uraian": "Jasa Penyedia Tenaga Kerja / Jasa Keamanan Kantor ( Satpam )",
+  "sumber": "DAU ( Dana Alokasi Umum )",
+  "sumberPanjang": "Dana Alokasi Umum (DAU)",
+  "cara": "MC (Montly Certifikat)",
+  "jangka": "12 (bulan) hari kalender",
+  "kantor": "Jl. Jend. Sudirman Km. 3,5 , No. 66.Telp. ( 0511 ) 4799105  Marabahan.",
+  "rangkap": "6 ( enam )",
+  "formatBap": "900 / {no} / BAP / DPUPR - SEK / {tahun}"
+};
+const TABEL = ['CREATE TABLE IF NOT EXISTS bap(id INTEGER PRIMARY KEY, data TEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS setelan(id INTEGER PRIMARY KEY, data TEXT NOT NULL)'];
 const akun = env => ({ admin: env.ADMIN_PASSWORD, petugas: env.USER_PASSWORD });
 const tanda = async (password, isi) => {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey('raw', enc.encode(password), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return [...new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(isi)))].map(x => x.toString(16).padStart(2, '0')).join('');
 };
-// Akun admin dan petugas berasal dari secret Cloudflare; akun lain disimpan di tabel akun.
-const tabelAkun = db => db.prepare('CREATE TABLE IF NOT EXISTS akun(id INTEGER PRIMARY KEY, user TEXT NOT NULL UNIQUE, peran TEXT NOT NULL, hash TEXT NOT NULL)').run();
-const hex = buf => [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, '0')).join('');
-const hashSandi = async (pass, salt = hex(crypto.getRandomValues(new Uint8Array(16)))) => {
-  const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: 20000 }, key, 256);
-  return `${salt}:${hex(bits)}`;
-};
-const buatSesi = async (user, kunci) => {
-  const isi = `${Date.now() + SESI * 1000}.${user}`;
-  return kuki(`${isi}.${await tanda(kunci, isi)}`, SESI);
-};
 const sesi = async (req, env) => {
-  const [, exp, user, sig] = req.headers.get('cookie')?.match(/(?:^|; )sesi=(\d+)\.([a-z]{3,20})\.([0-9a-f]+)/) || [];
-  if (!user || !(exp > Date.now()) || !env.ADMIN_PASSWORD) return null;
-  let kunci, role = user;
-  if (Object.hasOwn(akun(env), user)) kunci = akun(env)[user];
-  else {
-    const row = await env.DB.prepare('SELECT peran, hash FROM akun WHERE user=?').bind(user).first().catch(() => null);
-    if (row) { kunci = env.ADMIN_PASSWORD + row.hash; role = row.peran; }
-  }
-  return kunci && sig === await tanda(kunci, `${exp}.${user}`) ? { user, role } : null;
+  const [, exp, user, sig] = req.headers.get('cookie')?.match(/(?:^|; )sesi=(\d+)\.(admin|petugas)\.([0-9a-f]+)/) || [];
+  const password = akun(env)[user];
+  return password && exp > Date.now() && sig === await tanda(password, `${exp}.${user}`) ? user : null;
 };
 const kuki = (v, umur) => ({ 'Set-Cookie': `sesi=${v}; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=${umur}` });
 
@@ -41,67 +55,53 @@ export default {
     const db = env.DB, m = req.method;
     const run = (q, ...v) => db.prepare(q).bind(...v);
     try {
-      const saya = await sesi(req, env), role = saya?.role, admin = role === 'admin';
+      const role = await sesi(req, env), admin = role === 'admin';
       if (res === 'login' && m === 'POST') {
         const { user, pass } = await req.json();
         if (!env.ADMIN_PASSWORD) return fail('ADMIN_PASSWORD belum dibuat di Cloudflare', 500);
         const nama = String(user || '').trim().toLowerCase();
-        let kunci;
-        if (Object.hasOwn(akun(env), nama)) {
-          if (akun(env)[nama] && pass === akun(env)[nama]) kunci = pass;
-        } else {
-          await tabelAkun(db);
-          const row = await run('SELECT hash FROM akun WHERE user=?', nama).first();
-          if (row && await hashSandi(String(pass || ''), row.hash.split(':')[0]) === row.hash) kunci = env.ADMIN_PASSWORD + row.hash;
-        }
-        if (!kunci) {
+        const benar = ['admin', 'petugas'].includes(nama) && akun(env)[nama];
+        if (!benar || pass !== benar) {
           await new Promise(r => setTimeout(r, 1000));
           return fail('Username atau password salah', 401);
         }
-        return Response.json({}, { headers: await buatSesi(nama, kunci) });
+        const exp = Date.now() + SESI * 1000, isi = `${exp}.${nama}`;
+        return Response.json({}, { headers: kuki(`${isi}.${await tanda(benar, isi)}`, SESI) });
       }
       if (res === 'logout' && m === 'POST') return Response.json({}, { headers: kuki('', 0) });
       if (!role) return fail('Silakan login', 401);
       if (m === 'GET') {
-        const [opsi, sts] = await db.batch([run('SELECT * FROM opsi ORDER BY nama'), run('SELECT * FROM sts ORDER BY id DESC')]);
-        let daftar = [];
-        if (admin) {
-          await tabelAkun(db);
-          daftar = (await run('SELECT id, user, peran FROM akun ORDER BY user').all()).results;
-        }
-        return json({ admin, user: saya.user, akun: daftar, bawaan: admin ? Object.keys(akun(env)).filter(k => akun(env)[k]) : [], opsi: opsi.results, sts: sts.results.map(r => ({ ...JSON.parse(r.data), id: r.id, urut: r.urut })) });
+        await db.batch(TABEL.map(q => run(q)));
+        const [opsi, sts, bap, setelan] = await db.batch([run('SELECT * FROM opsi ORDER BY nama'), run('SELECT * FROM sts ORDER BY id DESC'),
+          run('SELECT * FROM bap ORDER BY id DESC'), run('SELECT data FROM setelan WHERE id=1')]);
+        return json({ admin, user: role, opsi: opsi.results, sts: sts.results.map(r => ({ ...JSON.parse(r.data), id: r.id, urut: r.urut })),
+          bap: bap.results.map(r => ({ ...JSON.parse(r.data), id: r.id })), setelan: { ...SETELAN, ...JSON.parse(setelan.results[0]?.data || '{}') } });
       }
-      if (res === 'akun') {
-        if (!admin) return fail('Hanya admin yang boleh mengelola akun', 403);
-        await tabelAkun(db);
-        const lama = id ? await run('SELECT * FROM akun WHERE id=?', id).first() : null;
-        if (id && !lama) return fail('Akun tidak ditemukan', 404);
-        if (m === 'DELETE') {
-          if (lama?.user === saya.user) return fail('Akun yang sedang dipakai tidak bisa dihapus');
-          await run('DELETE FROM akun WHERE id=?', id).run();
-          return json({});
-        }
-        const d = await req.json();
-        const nama = String(d.user || '').trim().toLowerCase(), sandi = String(d.pass || '');
-        if (!/^[a-z]{3,20}$/.test(nama)) return fail('Username 3–20 huruf, tanpa angka atau spasi');
-        if (Object.hasOwn(akun(env), nama)) return fail('Username admin dan petugas sudah dipakai akun bawaan');
-        if (!['admin', 'petugas'].includes(d.peran)) return fail('Pilih peran akun');
-        if ((!lama || sandi) && (sandi.length < 8 || sandi.length > 100)) return fail('Password minimal 8 karakter');
-        const diriSendiri = lama?.user === saya.user;
-        if (diriSendiri && (nama !== lama.user || d.peran !== lama.peran)) return fail('Username dan peran akun sendiri tidak bisa diubah');
-        if (await run('SELECT id FROM akun WHERE user=? AND id IS NOT ?', nama, lama?.id ?? null).first()) return fail('Username sudah dipakai');
-        const hash = sandi ? await hashSandi(sandi) : lama.hash;
-        await (lama ? run('UPDATE akun SET user=?, peran=?, hash=? WHERE id=?', nama, d.peran, hash, lama.id)
-          : run('INSERT INTO akun(user,peran,hash) VALUES(?,?,?)', nama, d.peran, hash)).run();
-        // Ganti password sendiri: buat sesi baru agar tidak keluar otomatis.
-        return diriSendiri ? Response.json({}, { headers: await buatSesi(nama, env.ADMIN_PASSWORD + hash) }) : json({});
-      }
-      if ((res === 'opsi' || m === 'DELETE') && !admin) return fail('Login admin diperlukan', 401);
+      if ((res === 'opsi' || res === 'setelan' || m === 'DELETE') && !admin) return fail('Login admin diperlukan', 401);
       if (m === 'DELETE') {
-        await run(`DELETE FROM ${res === 'opsi' ? 'opsi' : 'sts'} WHERE id=?`, id).run();
+        await run(`DELETE FROM ${['opsi', 'bap'].includes(res) ? res : 'sts'} WHERE id=?`, id).run();
         return json({});
       }
       const b = await req.json();
+      if (res === 'setelan') {
+        await run('INSERT INTO setelan(id,data) VALUES(1,?1) ON CONFLICT(id) DO UPDATE SET data=?1', JSON.stringify(b)).run();
+        return json({});
+      }
+      if (res === 'bap') {
+        const { bulan, jml, nilai, cfg } = b;
+        if (!b.urut || !b.tanggal || !cfg?.spk || !(nilai > 0)) return fail('Lengkapi isian BAP');
+        if (!(Number.isInteger(bulan) && Number.isInteger(jml) && bulan >= 1 && jml >= 1 && bulan + jml <= 13)) return fail('Periode tidak valid');
+        const lain = (await run('SELECT id,data FROM bap').all()).results.filter(r => String(r.id) !== id)
+          .map(r => JSON.parse(r.data)).filter(x => x.cfg.spk === cfg.spk);
+        if (lain.some(x => x.bulan < bulan + jml && bulan < x.bulan + x.jml)) return fail('Periode ini sudah punya BAP');
+        if (lain.reduce((n, x) => n + x.nilai, nilai) > cfg.total) return fail('Total pembayaran melebihi nilai kontrak');
+        delete b.id;
+        const q = id ? run('UPDATE bap SET data=? WHERE id=? RETURNING id', JSON.stringify(b), id)
+          : run('INSERT INTO bap(data) VALUES(?) RETURNING id', JSON.stringify(b));
+        const row = await q.first();
+        return row ? json(row) : fail('Data tidak ditemukan', 404);
+      }
+      if (res !== 'sts' && res !== 'opsi') return fail('Tidak ditemukan', 404);
       if (res === 'opsi') {
         if (!b.nama?.trim()) return fail('Nama wajib diisi');
         await (id ? run('UPDATE opsi SET nama=?,info=? WHERE id=?', b.nama.trim(), b.info || '', id)
