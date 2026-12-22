@@ -112,6 +112,10 @@ aside{overflow:auto}nav summary{cursor:pointer;font-weight:800;padding:8px 6px;f
 .pv{cursor:zoom-in;max-width:640px}.pv>svg+svg{margin-top:12px!important}.pv>svg,.pv.besar>svg{display:block;width:100%;height:auto;background:#fff;box-shadow:0 4px 24px #14303a22}
 .pv.besar{position:fixed;inset:0;z-index:5;max-width:none;overflow:auto;padding:16px;background:#14303acc;cursor:zoom-out}.pv.besar>svg{max-width:900px;margin:auto}
 #catat{color:var(--muted);margin:4px 0 10px}#segar input{display:inline;width:auto;margin-right:6px}
+/* pratinjau BAP: halaman berdampingan */
+#pvbap{max-width:1290px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;align-content:start}
+#pvbap>svg+svg{margin-top:0!important}#pvbap.besar{max-width:none}#pvbap.besar>svg{width:100%}
+@media(max-width:640px){#pvbap{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:1000px){.dua{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.form{grid-template-columns:1fr}}
 @media print{#print>svg{break-after:page}#print>svg:last-child{break-after:auto}}
