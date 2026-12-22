@@ -51,6 +51,28 @@ figure{flex:0 0 100%;margin:0;scroll-snap-align:start}figure svg{width:100%;heig
 #preview{width:min(calc((100vh - 110px) * .729),48vw);margin:0}
 @media(max-width:1000px){.grid,.grid:has(#f[hidden]){grid-template-columns:minmax(0,1fr)}#preview{width:100%;max-width:560px;margin:auto}#preview.besar{max-width:none}}
 #preview.besar{width:auto}
+/* tombol ikon dan Setup */
+.ik{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;flex:none}td .ik{padding:0}
+.ik svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ik[data-a=Hapus],.ik[data-a=hapus]{color:#b3261e}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs small{opacity:.65;margin-left:4px}
+.panel{max-width:760px}.panel .row{flex-wrap:nowrap;align-items:center}.panel input{min-width:0}
+.panel .kosong{width:34px;flex:none}.panel .baru{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px}
+/* gerak */
+aside{transition:margin .3s ease,visibility .3s}.hide aside{display:block;margin-left:-200px;visibility:hidden}
+button{transition:transform .15s,box-shadow .2s,background-color .2s,color .2s}button:hover{transform:translateY(-2px);box-shadow:0 6px 14px #14303a22}button:active{transform:scale(.94)}
+nav button:hover{transform:translateX(4px)}
+input,select,textarea{transition:border-color .2s,box-shadow .2s}input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px #0f6e6a26}
+#beranda,#f{animation:naik .45s ease both}#arsip{animation:geser .4s ease both}.panel{animation:muncul .3s ease both}#preview{animation:pudar .6s ease}
+#preview.besar svg{animation:muncul .3s ease}tbody tr{animation:geser .35s ease both;transition:background-color .2s}tbody tr:hover{background:#eaf3f2}
+#msg{animation:naik .3s ease}
+@keyframes naik{from{opacity:0;translate:0 18px}}@keyframes geser{from{opacity:0;translate:24px 0}}@keyframes muncul{from{opacity:0;scale:.95}}@keyframes pudar{from{opacity:.4}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(min-width:1001px){
+.grid{grid-template-columns:440px minmax(0,1fr);justify-content:start}
+.grid:has(#f[hidden]){grid-template-columns:minmax(0,900px);justify-content:center}
+#f{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+#preview:not(.besar){position:static;width:auto}}
 </style></head><body>
 <aside class="glass"><b>Arsip STS</b><nav>
 <button data-p="beranda">Beranda</button><button data-p="buat">Buat STS</button><button data-p="arsip">Arsip</button><button data-p="setup">Setup</button></nav></aside>
@@ -154,7 +176,7 @@ function baca(){
  if(d.mode!=='manual')d.urut=edit&&edit.bidang===d.bidang&&edit.tahun===d.tahun?edit.urut:'';
  return d;
 }
-const tampil=()=>$('#preview').innerHTML=surat(baca()).replace('0 0 612 1008','36 52 543 745');
+const tampil=()=>$('#preview').innerHTML=surat(baca());
 function isi(d){
  edit=d?.id?d:null;f.reset();
  for(const j in JENIS){const names=db.opsi.filter(o=>o.jenis===j).map(o=>o.nama);
@@ -180,11 +202,17 @@ function buka(p){
 if(innerWidth<860)document.body.classList.add('hide');
 }
 const tersaring=()=>db.sts.filter(d=>[nomor(d),d.cv,d.lokasi,d.keterangan].join(' ').toLowerCase().includes($('#cari').value.toLowerCase()));
+const IKON={Lihat:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0',Edit:'M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4',Cetak:'M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7Z',Hapus:'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14',simpan:'M5 12l5 5L20 7',tambah:'M12 5v14M5 12h14'};
+IKON.hapus=IKON.Hapus;
+const ikon=(a,label=a)=>`<button class="ik" data-a="${a}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IKON[a]}"/></svg></button>`;
 function arsip(){
- $('tbody').innerHTML=tersaring().map(d=>`<tr><td>${esc(nomor(d))}</td><td>${tgl(d.tanggal)}</td><td>${esc(d.keterangan)}</td><td>${esc(d.cv)}</td><td>${rp(d.total)}</td><td style="white-space:nowrap" data-id="${d.id}"><button>Lihat</button><button>Edit</button><button>Cetak</button><button>Hapus</button></td></tr>`).join('')||'<tr><td colspan="6">Belum ada STS. Buat dari menu Buat STS.</td></tr>';
+ $('tbody').innerHTML=tersaring().map(d=>`<tr><td>${esc(nomor(d))}</td><td>${tgl(d.tanggal)}</td><td>${esc(d.keterangan)}</td><td>${esc(d.cv)}</td><td>${rp(d.total)}</td><td style="white-space:nowrap" data-id="${d.id}">${['Lihat','Edit','Cetak','Hapus'].map(a=>ikon(a)).join('')}</td></tr>`).join('')||'<tr><td colspan="6">Belum ada STS. Buat dari menu Buat STS.</td></tr>';
 }
+let tab='rekening';
 function setup(){
- $('#setup').innerHTML=Object.entries(JENIS).map(([j,[t,i]])=>`<div class="card" style="margin-bottom:12px"><h2>${t}</h2>${[...db.opsi.filter(o=>o.jenis===j),{}].map(o=>`<div class="row" data-j="${j}" data-id="${o.id||''}"><input aria-label="${t}" placeholder="${t} baru" value="${esc(o.nama)}">${i?`<input aria-label="${i}" placeholder="${i}" value="${esc(o.info)}">`:''}<button>${o.id?'Simpan':'Tambah'}</button>${o.id?'<button>Hapus</button>':''}</div>`).join('')}</div>`).join('');
+ const [t,i]=JENIS[tab],list=db.opsi.filter(o=>o.jenis===tab);
+ const baris=o=>`<div class="row${o.id?'':' baru'}" data-id="${o.id||''}"><input aria-label="${t}" placeholder="${o.id?t:'Tambah '+t}" value="${esc(o.nama)}">${i?`<input aria-label="${i}" placeholder="${i}" value="${esc(o.info)}">`:''}${o.id?ikon('simpan','Simpan')+ikon('hapus','Hapus'):ikon('tambah','Tambah')+'<span class="kosong"></span>'}</div>`;
+ $('#setup').innerHTML=`<div class="tabs">${Object.entries(JENIS).map(([j,[n]])=>`<button data-tab="${j}" class="${j===tab?'pri':''}">${n}<small>${db.opsi.filter(o=>o.jenis===j).length}</small></button>`).join('')}</div><div class="card panel"><h2>${t}${i?' dan '+i:''}</h2>${[{},...list].map(baris).join('')}</div>`;
 }
 const cetak=d=>{$('#print').innerHTML=surat(d);document.fonts.ready.then(()=>print())};
 $('#menu').onclick=()=>document.body.classList.toggle('hide');
@@ -198,7 +226,7 @@ f.onsubmit=async e=>{e.preventDefault();const d=baca(),b=f.querySelector('.pri')
  b.disabled=true;
  try{const{id}=await api('sts'+(edit?'/'+edit.id:''),edit?'PUT':'POST',d);await muat();isi(db.sts.find(s=>s.id===id));say('STS disimpan')}finally{b.disabled=false}};
 $('#cari').oninput=arsip;
-$('tbody').onclick=async e=>{const a=e.target.textContent,d=db.sts.find(s=>s.id==e.target.parentNode.dataset.id);if(!d||e.target.tagName!=='BUTTON')return;
+$('tbody').onclick=async e=>{const t=e.target.closest('button'),a=t?.dataset.a,d=t&&db.sts.find(s=>s.id==t.parentNode.dataset.id);if(!d)return;
  if(a==='Cetak')return cetak(d);
  if(a==='Hapus'){if(confirm('Hapus STS ini?')){await api('sts/'+d.id,'DELETE');await muat()}return}
  isi(d);buka('buat');f.hidden=a==='Lihat'};
@@ -206,14 +234,12 @@ $('nav').addEventListener('click',()=>f.hidden=false);
 // Tombol cetak di halaman pratinjau
 const tc=document.createElement('button');tc.textContent='Cetak';tc.className='pri';tc.style.marginLeft='auto';
 tc.onclick=()=>edit?cetak(edit):say('Simpan STS sebelum mencetak');$('header').append(tc);
-$('#setup').onclick=async e=>{if(e.target.tagName!=='BUTTON')return;
- const r=e.target.parentNode,[n,i]=r.querySelectorAll('input'),{j,id}=r.dataset,hapus=e.target.textContent==='Hapus';
+$('#setup').onclick=async e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.tab){tab=t.dataset.tab;return setup()}
+ const r=t.closest('.row'),[n,i]=r.querySelectorAll('input'),{id}=r.dataset,hapus=t.dataset.a==='hapus';
  if(hapus&&!confirm('Hapus pilihan ini?'))return;
- await api('opsi'+(id?'/'+id:''),hapus?'DELETE':id?'PUT':'POST',hapus?undefined:{jenis:j,nama:n.value,info:i?.value});
+ await api('opsi'+(id?'/'+id:''),hapus?'DELETE':id?'PUT':'POST',hapus?undefined:{jenis:tab,nama:n.value,info:i?.value});
  await muat();say(hapus?'Dihapus':'Disimpan')};
-$('#csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
- const rows=[['No. Kontrak','Tanggal','Keterangan','Nama CV','Lokasi','Total'],...tersaring().map(d=>[nomor(d),d.tanggal,d.keterangan,d.cv,d.lokasi,d.total])];
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}));a.download='arsip-sts.csv';a.click()};
 if(innerWidth<860)document.body.classList.add('hide');
 // Gambar tutorial: [judul, penjelasan, menu aktif, isi layar]
 const K=(x,y,w,h,c='#fff')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${c}"/>`,A='#0f6e6a',G='#d5e0e2';
