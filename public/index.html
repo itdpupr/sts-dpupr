@@ -165,7 +165,7 @@ function surat(d){
 <g fill="none" stroke="#000" stroke-width=".8"><path d="M36.4 52.4H579V904H36.4Z M208 213.5H467V253H208Z"/></g>
 ${T(211,108,'SURAT TANDA SETORAN',B+' font-size="17.6"')}
 ${T(58,139,'STS.  No.')}${T(382,139,'BPD Kal-Sel Cabang Marabahan')}${T(382,163,'No. Rekening  '+(d.rekening||''))}
-${T(58,200,'Harap diterima uang sebesar')}${T(187,200,total?'Rp'+total:'Rp',B)}${T(58,231,'( dengan huruf )')}
+${T(58,200,'Harap diterima uang sebesar')}${T(187,200,total?'Rp'+total:'Rp',B)}${T(58,231,'Terbilang')}
 ${h.map((s,i)=>T(212,229+i*12.8,s)).join('')}
 ${T(58,310,'Penerimaan :')}${T(84,335,'Kode Rekening')}${T(268,335,'Uraian Rincian Obyek')}${T(458,335,'Jumlah   (Rp.)')}
 ${o}${T(295,484,'T  O  T  A  L')}${T(512,484,total,B+' '+R)}
