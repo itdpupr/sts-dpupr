@@ -105,9 +105,10 @@ body:not(.luar)>aside{animation:dari-kiri .5s ease backwards}body:not(.luar)>mai
 @keyframes goyang{25%{translate:-6px 0}75%{translate:6px 0}}
 @media(max-width:860px){body.luar>#login{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
 .merek{gap:12px;padding:28px 16px}.segel{width:110px}.masuk{align-items:start;padding-top:32px}}
+.panel .row.akun{flex-wrap:wrap}.row.akun input{flex:1 1 150px}.row.akun select{flex:0 0 120px}
 </style></head><body class="luar">
 <aside class="glass"><b>Arsip STS</b><nav>
-<button data-p="beranda">Beranda</button><button data-p="buat">Buat STS</button><button data-p="arsip">Arsip</button><button data-p="setup">Setup</button></nav><button id="akun">Keluar</button></aside>
+<button data-p="beranda">Beranda</button><button data-p="buat">Buat STS</button><button data-p="arsip">Arsip</button><button data-p="setup">Pengaturan</button></nav><button id="akun">Keluar</button></aside>
 <div id="login"><div class="merek">
 <svg class="segel" viewBox="-160 -160 320 320" aria-hidden="true"><g class="roset"><ellipse rx="150" ry="58" transform="rotate(0)"/><ellipse rx="150" ry="58" transform="rotate(15)"/><ellipse rx="150" ry="58" transform="rotate(30)"/><ellipse rx="150" ry="58" transform="rotate(45)"/><ellipse rx="150" ry="58" transform="rotate(60)"/><ellipse rx="150" ry="58" transform="rotate(75)"/><ellipse rx="150" ry="58" transform="rotate(90)"/><ellipse rx="150" ry="58" transform="rotate(105)"/><ellipse rx="150" ry="58" transform="rotate(120)"/><ellipse rx="150" ry="58" transform="rotate(135)"/><ellipse rx="150" ry="58" transform="rotate(150)"/><ellipse rx="150" ry="58" transform="rotate(165)"/></g><circle r="52" fill="#0f4d35"/><path class="centang" pathLength="1" d="M-21 1l14 14 29-31"/></svg>
 <div class="judul"><h1>E-STS</h1><p>Surat Tanda Setoran Elektronik</p></div></div>
@@ -211,7 +212,7 @@ ${T(506,628,d.direktur,B+' '+C+' text-decoration="underline"')}${T(506,641,'Dire
 ${T(480,678,'Uang tersebut telah diterima',C)}${T(480,690,'. . . . . . . . . . . . .Tgl. . . . . . . . . . . . . . . . . . . .',C)}${T(480,703,'Pemegang Kas Daerah Kabupaten',C)}${T(480,715,'Barito Kuala,',C)}
 ${T(480,775,'(  . . . . . . . . . . . . . . .. . . . . . . . .  )',B+' '+C)}</svg>`;
 }
-// Nilai turunan (bidang, direktur, NIP) disimpan bersama data agar arsip tidak berubah saat Setup diubah.
+// Nilai turunan (bidang, direktur, NIP) disimpan bersama data agar arsip tidak berubah saat Pengaturan diubah.
 function baca(){
  const d=Object.fromEntries(new FormData(f)),info=k=>db.opsi.find(o=>o.jenis===k&&o.nama===d[k])?.info??edit?.[{pekerjaan:'bidang',cv:'direktur',pa:'paNip',bendahara:'bendaharaNip'}[k]];
  Object.assign(d,{bidang:info('pekerjaan'),direktur:info('cv'),paNip:info('pa'),bendaharaNip:info('bendahara')});
@@ -227,11 +228,15 @@ function baca(){
  return d;
 }
 const tampil=()=>$('#preview').innerHTML=surat(baca());
+// Penandatangan: yang terakhir ditambahkan berada paling atas.
+const TTD=['pa','bendahara'];
+const pilihan=j=>{const l=db.opsi.filter(o=>o.jenis===j);return TTD.includes(j)?l.sort((a,b)=>b.id-a.id):l};
 function isi(d){
  edit=d?.id?d:null;f.reset();E.bulat.value=E.asli.value='';
- for(const j in JENIS){const names=db.opsi.filter(o=>o.jenis===j).map(o=>o.nama);
+ for(const j in JENIS){const names=pilihan(j).map(o=>o.nama);
   if(d?.[j]&&!names.includes(d[j]))names.push(d[j]);
   E[j].innerHTML='<option value="">Pilih</option>'+names.map(n=>`<option>${esc(n)}</option>`).join('')}
+ if(!d)for(const k of TTD)if(E[k].options.length>1)E[k].selectedIndex=1;
  for(const k in d||{})if(E[k])E[k].value=['nilai','total','asli'].includes(k)?rp(d[k]):d[k];
  tampil();
 }
@@ -280,10 +285,14 @@ function arsip(){
  $('tbody').innerHTML=tersaring().map(d=>`<tr><td>${esc(nomor(d))}</td><td>${tgl(d.tanggal)}</td><td>${esc(d.keterangan)}</td><td>${esc(d.cv)}</td><td>${esc(d.pekerjaan)}</td><td style="min-width:220px">${esc(d.lokasi)}</td><td>${rp(d.total)}</td><td style="white-space:nowrap" data-id="${d.id}">${['Lihat','Edit','Cetak',...(db.admin?['Hapus']:[])].map(a=>ikon(a)).join('')}</td></tr>`).join('')||'<tr><td colspan="8">Belum ada STS. Buat dari menu Buat STS.</td></tr>';
 }
 let tab='rekening';
+function panelAkun(){
+ const baris=a=>`<div class="row akun${a.id?'':' baru'}" data-id="${a.id||''}"><input aria-label="Username" placeholder="${a.id?'Username':'Username baru'}" maxlength="20" autocomplete="off" value="${esc(a.user||'')}"><select aria-label="Peran">${['petugas','admin'].map(p=>`<option value="${p}"${a.peran===p?' selected':''}>${p==='admin'?'Admin':'Petugas'}</option>`).join('')}</select><input type="password" aria-label="Password" placeholder="${a.id?'Password baru (opsional)':'Password, min. 8'}" maxlength="100" autocomplete="new-password">${a.id?ikon('simpan','Simpan')+ikon('hapus','Hapus'):ikon('tambah','Tambah')+'<span class="kosong"></span>'}</div>`;
+ return `<h2>Akun</h2><p>Username hanya huruf. Admin bisa membuka Pengaturan dan menghapus STS.</p>${[{},...db.akun].map(baris).join('')}<p>Akun bawaan (${db.bawaan.join(', ')}) diubah atau dihapus lewat secret di Cloudflare.</p>`;
+}
 function setup(){
- const [t,i]=JENIS[tab],list=db.opsi.filter(o=>o.jenis===tab);
+ const [t,i]=JENIS[tab]||[],list=tab==='akun'?[]:pilihan(tab);
  const baris=o=>`<div class="row${o.id?'':' baru'}" data-id="${o.id||''}"><input aria-label="${t}" placeholder="${o.id?t:'Tambah '+t}" value="${esc(o.nama)}">${i?`<input aria-label="${i}" placeholder="${i}" value="${esc(o.info)}">`:''}${o.id?ikon('simpan','Simpan')+ikon('hapus','Hapus'):ikon('tambah','Tambah')+'<span class="kosong"></span>'}</div>`;
- $('#setup').innerHTML=`<div class="tabs">${Object.entries(JENIS).map(([j,[n]])=>`<button data-tab="${j}" class="${j===tab?'pri':''}">${n}<small>${db.opsi.filter(o=>o.jenis===j).length}</small></button>`).join('')}</div><div class="card panel"><h2>${t}${i?' dan '+i:''}</h2>${[{},...list].map(baris).join('')}</div>`;
+ $('#setup').innerHTML=`<div class="tabs">${Object.entries(JENIS).map(([j,[n]])=>`<button data-tab="${j}" class="${j===tab?'pri':''}">${n}<small>${db.opsi.filter(o=>o.jenis===j).length}</small></button>`).join('')}<button data-tab="akun" class="${tab==='akun'?'pri':''}">Akun<small>${db.akun.length+db.bawaan.length}</small></button></div><div class="card panel">${tab==='akun'?panelAkun():`<h2>${t}${i?' dan '+i:''}</h2>${[{},...list].map(baris).join('')}`}</div>`;
 }
 const cetak=d=>{document.fonts.ready.then(()=>{$('#print').innerHTML=surat(d);print()})};
 $('#menu').onclick=()=>document.body.classList.toggle('hide');
@@ -297,7 +306,7 @@ $('#tbulat').onclick=()=>{const d=baca();
  tampil()};
 $('#baru').onclick=()=>isi();
 f.onsubmit=async e=>{e.preventDefault();const d=baca(),b=f.querySelector('.pri');
- if(!d.bidang)return say('Isi kode bidang pekerjaan di Setup');
+ if(!d.bidang)return say('Isi kode bidang pekerjaan di Pengaturan');
  if(d.mode==='manual'&&db.sts.some(s=>s.id!==edit?.id&&nomor(s)===nomor(d))&&!confirm('No. kontrak ini sudah ada di arsip. Tetap simpan?'))return;
  b.disabled=true;
  try{const{id}=await api('sts'+(edit?'/'+edit.id:''),edit?'PUT':'POST',d);await muat();isi(db.sts.find(s=>s.id===id));say('STS disimpan')}finally{b.disabled=false}};
@@ -313,6 +322,10 @@ tc.onclick=()=>edit?cetak(edit):say('Simpan STS sebelum mencetak');$('header').a
 $('#setup').onclick=async e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.tab){tab=t.dataset.tab;return setup()}
  const r=t.closest('.row'),[n,i]=r.querySelectorAll('input'),{id}=r.dataset,hapus=t.dataset.a==='hapus';
+ if(tab==='akun'){
+  if(hapus&&!confirm('Hapus akun ini?'))return;
+  await api('akun'+(id?'/'+id:''),hapus?'DELETE':id?'PUT':'POST',hapus?undefined:{user:n.value,peran:r.querySelector('select').value,pass:i.value});
+  await muat();return say(hapus?'Akun dihapus':'Akun disimpan')}
  if(hapus&&!confirm('Hapus pilihan ini?'))return;
  await api('opsi'+(id?'/'+id:''),hapus?'DELETE':id?'PUT':'POST',hapus?undefined:{jenis:tab,nama:n.value,info:i?.value});
  await muat();say(hapus?'Dihapus':'Disimpan')};
@@ -321,7 +334,7 @@ if(innerWidth<860)document.body.classList.add('hide');
 const K=(x,y,w,h,c='#fff')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${c}"/>`,A='#0f6e6a',G='#d5e0e2';
 const baris=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
 const langkah=[
- ['1. Lengkapi Setup','Sebagai admin, isi rekening, pekerjaan dan kode bidang, CV dan direktur, serta penandatangan.',3,baris(4,i=>K(90,22+i*36,140,22,G)+K(238,22+i*36,48,22,A))],
+ ['1. Lengkapi Pengaturan','Sebagai admin, isi rekening, pekerjaan dan kode bidang, CV dan direktur, serta penandatangan.',3,baris(4,i=>K(90,22+i*36,140,22,G)+K(238,22+i*36,48,22,A))],
  ['2. Isi Buat STS','Pilih dari daftar dan lengkapi isian. Klik pratinjau untuk memperbesar.',1,baris(5,i=>K(90,20+i*28,108,20,G))+K(212,16,80,136,G)+baris(6,i=>K(220,28+i*18,64,5))],
  ['3. Simpan lalu cetak','Klik Simpan STS, kemudian Cetak di kanan atas. Gunakan skala 100%.',1,K(226,16,62,22,A)+K(120,48,90,118,G)+baris(6,i=>K(130,60+i*16,70,5))],
  ['4. Kelola Arsip','Cari, lihat, edit, cetak ulang, atau unduh CSV.',2,K(90,18,140,20,G)+baris(4,i=>K(90,50+i*30,130,18,G)+K(228,50+i*30,28,18,A)+K(262,50+i*30,28,18,A))]];
