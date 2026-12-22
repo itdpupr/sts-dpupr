@@ -1,0 +1,35 @@
+:root{--ink:#14213d;--muted:#5b6478;--accent:#2446a8;--line:#dfe3ee;--emas:#c4973f}
+body{background:linear-gradient(160deg,#fbf8f1,#f3f5fb 40%,#eaf0fb) fixed}
+aside.glass{width:250px;background:#14213d;color:#e8ecf6;border:0;border-right:3px solid var(--emas);border-radius:0}
+.hide aside{margin-left:-250px}
+.brand{display:flex!important;align-items:center;gap:10px;letter-spacing:.06em;font-size:21px!important}.brand img{width:44px;height:44px}
+aside nav button,#akun{background:none;color:inherit;border:0;padding:10px 12px}aside nav details button{padding-left:22px}
+aside nav button:hover{background:#ffffff14}aside nav button.on{background:linear-gradient(90deg,#d9ad52,#f0d28c);color:#14213d}
+aside summary{color:#e3bd6c}#akun{border:1px solid #ffffff33}
+header.glass{background:#fff;border:1px solid var(--line);border-top:3px solid var(--emas);min-height:64px}
+#pilihTA{display:flex;align-items:center;gap:8px;margin:0 0 0 auto;white-space:nowrap}#pilihTA select{width:auto;margin:0;min-height:38px}
+.card{border:1px solid var(--line);box-shadow:0 10px 30px #14213d0d}
+input:not([type=checkbox]),select,textarea,label>select{min-height:42px;border-radius:9px}
+input[readonly]{background:#f3f5fa}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px #2446a826}
+button{min-height:40px;padding:8px 16px}.ik{min-height:34px;padding:0}
+.pri{background:linear-gradient(135deg,#2446a8,#1b3280);border-color:#1b3280;color:#fff}
+h2{color:var(--ink);font-size:16px}
+thead th{background:#f4f1e8;color:#3d4663;font-size:13px;white-space:nowrap}
+tbody tr:hover{background:#f1f4fc}
+.form,#f{gap:2px 16px;align-items:end}.form>label,#f>label,#denda>label{align-self:start}
+.form h2,#f h2{margin:6px 0 10px;padding-bottom:8px;border-bottom:2px solid #efe6d0;border-top:0}
+.aksi{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;padding-top:14px;margin-top:6px;border-top:1px solid var(--line)}
+.aksi .pri{margin-right:auto}
+fieldset{min-width:0;margin:0 0 16px}
+#setup{display:grid;grid-template-columns:240px minmax(0,860px);gap:18px;align-items:start}#setup[hidden]{display:none}
+.grup{padding:12px}.grup h3{font-size:12px;color:#9a7426;margin:12px 8px 4px}.grup button{display:block;width:100%;text-align:left;border-color:transparent}
+.isi>*{margin-bottom:16px}.panel{max-width:none}
+.tahunbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:14px 20px}.tahunbar span{display:flex;gap:8px}.tahunbar input{width:100px}
+.kepala{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+#ringkas{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:18px}
+#ringkas .card{border-left:4px solid var(--emas)}#ringkas span{display:block;color:var(--muted)}#ringkas b{font-size:21px}
+body>#login .merek{background:radial-gradient(circle at 30% 20%,#2b4a9b,#14213d 70%)}.judul p{color:#f0d28c;max-width:420px}
+img.segel{width:min(220px,55%)}
+#fl h2{color:var(--ink);border:0}#fl .pri{background:linear-gradient(135deg,#2446a8,#1b3280)}
+@media(max-width:900px){#setup{grid-template-columns:minmax(0,1fr)}header{flex-wrap:wrap}}

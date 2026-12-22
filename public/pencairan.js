@@ -29,11 +29,11 @@ ${TPL[nama].t.map(([x,y,w,z,f,s])=>teks(x,y,s,z,{f,w})).join('')}${isi}`;
 };
 
 /* --- hitungan --- */
-const tahunKontrak=c=>(c.spkTgl||'').slice(0,4);
+const tahunKontrak=c=>String(c.ta||(c.spkTgl||'').slice(0,4));
 const bulanan=c=>c.total/c.bulanKontrak;
 const periode=b=>Array.from({length:b.jml},(_,i)=>BLN[b.bulan-1+i]).join(' dan ')+' '+tahunKontrak(b.cfg);
 const nomorBap=b=>b.cfg.formatBap.replace('{no}',b.urut||'___').replace('{tahun}',(b.tanggal||'').slice(0,4)||tahunKontrak(b.cfg));
-const serumpun=(x,b)=>x.cfg.spk===b.cfg.spk&&x.id!==b.id;
+const serumpun=(x,b)=>x.cfg.spk===b.cfg.spk&&tahunKontrak(x.cfg)===tahunKontrak(b.cfg)&&x.id!==b.id;
 function hitung(b){
  const c=b.cfg,lalu=db.bap.filter(x=>serumpun(x,b)&&x.bulan<b.bulan).reduce((n,x)=>n+x.nilai,0),sd=lalu+b.nilai;
  // PPN dibagi proporsional dari total kumulatif agar jumlah semua BAP tepat sama dengan PPN DAU.
@@ -65,7 +65,8 @@ function cetakanBap(b){
   +teks(236,938.3,c.paNama,6.9,N)+teks(236,946.6,'NIP. '+c.paNip,5.7,C);
  return halaman('bap',o);
 }
-function cetakanKwitansi(b){
+function cetakanKwitansi(b){return kwitansiDasar(b).replace(/Tahun Anggaran(\s+)2026/,(_,j)=>'Tahun Anggaran'+j+tahunKontrak(b.cfg))}
+function kwitansiDasar(b){
  const c=b.cfg,k=b.kw||{},z=7.6,T=(x,y,s,o)=>teks(x,y,s,z,o),kode=c.kode.split('.');
  const C={a:'middle'},N={a:'middle',f:'b',u:1},orang=c.orang;
  let o=T(163,61.3,tahunKontrak(c))+T(163,71,c.dpa,{m:190})+T(163,80.7,kode.slice(0,6).join('.'))+T(163,90.3,kode.slice(6).join('.'));
@@ -132,12 +133,13 @@ function isiBap(b){
  F.pa.innerHTML=names.map(n=>`<option>${esc(n)}</option>`).join('');F.pa.value=pa;
  $('#segar').hidden=!b;
  if(b){for(const k of['urut','tanggal','bulan','jml'])F[k].value=b[k];for(const k of['nilai','retensi','uangMuka'])F[k].value=rp(b[k])}
- else{const akhir=Math.max(0,...db.bap.filter(x=>x.cfg.spk===db.setelan.spk).map(x=>x.bulan+x.jml-1));F.bulan.value=Math.min(akhir+1,12);otomatis()}
+ else{const akhir=Math.max(0,...bapTA().map(x=>x.bulan+x.jml-1));F.bulan.value=Math.min(akhir+1,12);otomatis()}
  tampilBap();
 }
 function daftarBap(){
- const list=[...db.bap].sort((a,b)=>tahunKontrak(b.cfg).localeCompare(tahunKontrak(a.cfg))||b.bulan-a.bulan);
- $('#tbap').innerHTML=list.map(b=>`<tr><td>${esc(periode(b))}</td><td>${esc(nomorBap(b))}</td><td>${tgl(b.tanggal)}</td><td>${rp(b.nilai)}</td><td style="white-space:nowrap" data-id="${b.id}">${['Edit','Cetak',...(db.admin?['Hapus']:[])].map(a=>ikon(a)).join('')}</td></tr>`).join('')||'<tr><td colspan="5">Belum ada BAP.</td></tr>';
+ const list=bapTA().sort((a,b)=>b.bulan-a.bulan),s=db.setelan,bayar=list.reduce((n,b)=>n+b.nilai,0);
+ $('#ringkas').innerHTML=[['Total anggaran',s.total],['Sudah dibayar',bayar],['Sisa anggaran',(s.total||0)-bayar]].map(([l,v])=>`<div class="card"><span>${l}</span><b>Rp ${rp(v||0)}</b></div>`).join('');
+ $('#tbap').innerHTML=list.map(b=>`<tr><td>${esc(periode(b))}</td><td>${esc(nomorBap(b))}</td><td>${tgl(b.tanggal)}</td><td>${rp(b.nilai)}</td><td style="white-space:nowrap" data-id="${b.id}">${['Edit','Cetak',...(db.admin?['Hapus']:[])].map(a=>ikon(a)).join('')}</td></tr>`).join('')||`<tr><td colspan="5">Belum ada BAP untuk ${taAktif}. Klik tombol + untuk menambah.</td></tr>`;
 }
 function isiKw(id){
  const F=P.kw.elements,list=[...db.bap].sort((a,b)=>b.bulan-a.bulan);
@@ -156,10 +158,11 @@ const tampilKw=()=>{const b=bacaKw();$('#pvkw').innerHTML=b?cetakanKwitansi(b):'
 const tglRingkasan=()=>$('#trk').value;
 function tampilRingkasan(){$('#pvrk').innerHTML=cetakanRingkasan(db.setelan,tglRingkasan())}
 function bukaPencairan(p){
- if(p==='bap'){daftarBap();isiBap()}
+ if(p==='daftar')daftarBap();
+ if(p==='bap')isiBap();
  if(p==='kw')isiKw(idKw);
  if(p==='ringkasan'){
-  const akhir=db.bap.filter(x=>x.cfg.spk===db.setelan.spk).map(x=>x.tanggal).sort().pop();
+  const akhir=bapTA().map(x=>x.tanggal).sort().pop();
   $('#trk').value=akhir||new Date().toLocaleDateString('sv');tampilRingkasan()}
 }
 
@@ -171,12 +174,13 @@ $('#bapBaru').onclick=()=>isiBap();
 P.bap.onsubmit=async e=>{e.preventDefault();const b=bacaBap(),m=masalah(b);if(m)return say(m);
  if(!(b.nilai>0))return say('Nilai BAP belum diisi');
  const tombol=P.bap.querySelector('.pri');tombol.disabled=true;
- try{const{id}=await api('bap'+(b.id?'/'+b.id:''),b.id?'PUT':'POST',b);await muat();daftarBap();isiBap(db.bap.find(x=>x.id===id));idKw=id;say('BAP disimpan')}finally{tombol.disabled=false}};
+ try{const{id}=await api('bap'+(b.id?'/'+b.id:''),b.id?'PUT':'POST',b);await muat();isiBap(db.bap.find(x=>x.id===id));idKw=id;say('BAP disimpan')}finally{tombol.disabled=false}};
 $('#bapCetak').onclick=()=>editBap?cetakHalaman('BAP '+periode(editBap),cetakanBap(editBap)):say('Simpan BAP sebelum mencetak');
 $('#tbap').onclick=async e=>{const t=e.target.closest('button'),a=t?.dataset.a,b=t&&db.bap.find(x=>x.id==t.parentNode.dataset.id);if(!b)return;
  if(a==='Cetak')return cetakHalaman('BAP '+periode(b),cetakanBap(b));
- if(a==='Hapus'){if(confirm('Hapus BAP beserta data kwitansinya?')){await api('bap/'+b.id,'DELETE');await muat();daftarBap();isiBap()}return}
- isiBap(b);scrollTo({top:0,behavior:'smooth'})};
+ if(a==='Hapus'){if(confirm('Hapus BAP beserta data kwitansinya?')){await api('bap/'+b.id,'DELETE');await muat();daftarBap()}return}
+ pilihTA(tahunKontrak(b.cfg));buka('bap');isiBap(b);scrollTo({top:0})};
+$('#tambahBap').onclick=()=>{buka('bap');isiBap()};
 P.kw.oninput=e=>e.target.name==='bap'?isiKw(e.target.value):tampilKw();
 P.kw.onsubmit=async e=>{e.preventDefault();const b=bacaKw();if(!b)return say('Buat BAP dulu');
  await api('bap/'+b.id,'PUT',b);await muat();isiKw(b.id);say('Kwitansi disimpan')};
@@ -187,22 +191,42 @@ $('#rkCetak').onclick=()=>cetakHalaman('Ringkasan Kontrak',cetakanRingkasan(db.s
 document.querySelectorAll('.pv').forEach(p=>p.onclick=()=>p.classList.toggle('besar'));
 
 /* --- tab Pengaturan > Pencairan --- */
-const SET=[['Kontrak',[['dpa','Nomor DPA/ DPPA'],['dpaTgl','Tanggal DPA/ DPPA','date'],['kode','Kode Kegiatan/Sub Kegiatan/Rekening Belanja'],['spk','Nomor SPK/Kontrak'],['spkTgl','Tanggal SPK/Kontrak','date'],['total','TOTAL KONTRAK (Rp)','rp'],['ppn','PPN DAU (Rp)','rp']]],
+const SET={kontrak:[['Kontrak dan anggaran',[['dpa','Nomor DPA/DPPA'],['dpaTgl','Tanggal DPA/DPPA','date'],['kode','Kode kegiatan / rekening belanja'],['spk','Nomor SPK/Kontrak'],['spkTgl','Tanggal SPK/Kontrak','date'],['total','Total anggaran kontrak (Rp)','rp'],['ppn','PPN DAU (Rp)','rp'],['bulanKontrak','Jumlah bulan kontrak','number'],['orang','Jumlah personel','number']]],
  ['Pihak Pertama',[['paNama','Pengguna Anggaran','pa']]],
- ['Pihak Kedua',[['direktur','Nama Direktur'],['perusahaan','Nama Perusahaan'],['alamat','Alamat'],['npwp','NPWP'],['bank','Bank/Nomor Rekening']]],
- ['Pelengkap cetakan',[['bulanKontrak','Jumlah bulan kontrak','number'],['orang','Jumlah personel','number'],['pptk','Nama PPTK'],['pptkNip','NIP PPTK'],['bendNama','Bendahara Pengeluaran','bendahara'],['uraian','Uraian pekerjaan'],['sumber','Sumber dana (BAP)'],['sumberPanjang','Sumber dana (Ringkasan)'],['cara','Cara pembayaran'],['jangka','Jangka waktu pelaksanaan'],['kantor','Alamat kantor Dinas'],['rangkap','Rangkap BAP'],['formatBap','Format nomor BAP ({no} dan {tahun})']]]];
-function setupPencairan(){
+ ['Pihak Kedua',[['direktur','Nama Direktur'],['perusahaan','Nama Perusahaan'],['alamat','Alamat'],['npwp','NPWP'],['bank','Bank / nomor rekening']]]],
+ bap:[['Penomoran dan cetakan',[['formatBap','Format nomor BAP ({no} dan {tahun})'],['rangkap','Rangkap BAP'],['kantor','Alamat kantor Dinas']]],
+ ['Pejabat',[['pptk','Nama PPTK'],['pptkNip','NIP PPTK'],['bendNama','Bendahara Pengeluaran','bendahara']]],
+ ['Uraian pekerjaan',[['uraian','Uraian pekerjaan'],['sumber','Sumber dana (BAP)'],['sumberPanjang','Sumber dana (Ringkasan)'],['cara','Cara pembayaran'],['jangka','Jangka waktu pelaksanaan']]]]};
+function setupPencairan(jenis){
  const s=db.setelan,mati=db.admin?'':' disabled';
  const isian=([k,l,t])=>{
   if(t==='pa'||t==='bendahara'){const list=db.opsi.filter(o=>o.jenis===t).map(o=>o.nama);if(!list.includes(s[k]))list.push(s[k]);
    return`<label>${l}<select name="${k}"${mati}>${list.map(n=>`<option${n===s[k]?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`}
   return`<label>${l}<input name="${k}" type="${t==='rp'?'text':t||'text'}" class="${t==='rp'?'rp':''}" value="${esc(t==='rp'?rp(s[k]):s[k])}"${t==='number'?' min="1"':''} required${mati}></label>`};
- return`<form id="fs" class="card panel form">${SET.map(([j,f])=>`<h2>${j}</h2>${f.map(isian).join('')}`).join('')}${db.admin?'<button class="pri">Simpan pengaturan</button>':''}</form>`;
+ return`<div class="card tahunbar"><b>Berlaku untuk Tahun Anggaran ${taAktif}</b><span><input id="taBaru" type="number" min="2000" max="2100" value="${Math.max(...Object.keys(db.ta))+1}" aria-label="Tahun anggaran baru"><button type="button" id="tambahTA">Tambah tahun</button></span></div>
+ <form id="fs">${SET[jenis].map(([j,f])=>`<fieldset class="card form"><h2>${j}</h2>${f.map(isian).join('')}</fieldset>`).join('')}<div class="aksi"><button class="pri">Simpan pengaturan</button></div></form>`;
 }
 $('#setup').addEventListener('input',e=>{if(e.target.closest('#fs')&&e.target.classList.contains('rp'))e.target.value=ketik(e.target.value)});
 $('#setup').addEventListener('submit',async e=>{e.preventDefault();if(e.target.id!=='fs')return;
  const s={...db.setelan,...Object.fromEntries(new FormData(e.target))};
- for(const k of['total','ppn'])s[k]=num(s[k]);for(const k of['bulanKontrak','orang'])s[k]=Number(s[k]);
+ for(const k of['total','ppn'])if(e.target.elements[k])s[k]=num(s[k]);for(const k of['bulanKontrak','orang'])s[k]=Number(s[k]);
  for(const[k,jenis,nip]of[['paNama','pa','paNip'],['bendNama','bendahara','bendNip']]){const o=db.opsi.find(o=>o.jenis===jenis&&o.nama===s[k]);if(o)s[nip]=o.info}
  if(!(s.total>0&&s.ppn>=0&&s.ppn<s.total&&s.bulanKontrak>=1&&s.orang>=1))return say('Periksa total kontrak, PPN, bulan, dan personel');
- await api('setelan','PUT',s);await muat();say('Pengaturan disimpan')});
+ await api('setelan/'+taAktif,'PUT',s);await muat();say('Pengaturan disimpan')});
+
+/* --- Tahun Anggaran --- */
+const bapTA=()=>db.bap.filter(b=>tahunKontrak(b.cfg)===String(taAktif));
+function pilihTA(t){
+ const th=Object.keys(db.ta||{});if(!th.length)return;
+ const kini=String(new Date().getFullYear());
+ taAktif=th.includes(String(t))?String(t):th.includes(kini)?kini:th.sort().pop();
+ db.setelan=db.ta[taAktif];
+ $('#ta').innerHTML=th.sort().reverse().map(x=>`<option${x===taAktif?' selected':''}>${x}</option>`).join('');
+}
+$('#ta').onchange=e=>{pilihTA(e.target.value);idKw=null;const p=document.querySelector('aside nav button.on').dataset.p;if(p==='setup')setup();else bukaPencairan(p)};
+$('#setup').addEventListener('click',async e=>{
+ if(e.target.id!=='tambahTA')return;
+ const t=Number($('#taBaru').value);
+ if(!(t>=2000&&t<=2100))return say('Tahun tidak valid');
+ if(db.ta[t])return say('Tahun anggaran sudah ada');
+ await api('setelan/'+t,'PUT',db.setelan);taAktif=String(t);await muat();say(`Tahun ${t} dibuat. Sesuaikan anggaran dan Pihak Pertama.`)});

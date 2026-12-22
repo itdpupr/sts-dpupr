@@ -18,3 +18,7 @@ Cetak: skala 100%, tanpa header/footer, kertas 8,5 × 14 inci.
 - Opsional, isi BAP 2026 dari Excel (sekali): `npx wrangler d1 execute sts --remote --file=data-bap-2026.sql`
 - Atur data kontrak di Pengaturan › Pencairan (admin).
 - PDF: klik Cetak / PDF, pilih "Simpan sebagai PDF", kertas Legal, skala 100%, tanpa header/footer.
+
+## GASPOL
+- Tahun Anggaran baru: Pengaturan › Kontrak dan Anggaran › Tambah tahun.
+- Akun tambahan: Pengaturan › Akun Pengguna. Akun bawaan admin/petugas tetap dari secret Cloudflare.
