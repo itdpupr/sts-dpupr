@@ -5,4 +5,4 @@ assets = { directory = "public" }
 [[d1_databases]]
 binding = "DB"
 database_name = "sts"
-database_id = "ISI_DATABASE_ID"
+database_id = "9bab5e83-a8f7-4318-b01d-e8f48f2e7345"
