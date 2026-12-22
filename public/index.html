@@ -73,6 +73,13 @@ input,select,textarea{transition:border-color .2s,box-shadow .2s}input:focus,sel
 .grid:has(#f[hidden]){grid-template-columns:minmax(0,900px);justify-content:center}
 #f{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 #preview:not(.besar){position:static;width:auto}}
+@supports (appearance:base-select){
+select,select::picker(select){appearance:base-select}
+label>select{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;text-align:left;line-height:1.4}
+::picker(select){background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px #14303a33;padding:4px;max-width:min(560px,92vw);max-height:60vh;overflow:auto}
+select option{padding:12px 14px;line-height:1.5;white-space:normal;border-bottom:1px solid var(--line);cursor:pointer}
+select option:last-child{border-bottom:0}select option:nth-child(even){background:#f4f8f8}
+select option:hover,select option:focus{background:#dcefed}select option:checked{background:var(--accent);color:#fff}}
 </style></head><body>
 <aside class="glass"><b>Arsip STS</b><nav>
 <button data-p="beranda">Beranda</button><button data-p="buat">Buat STS</button><button data-p="arsip">Arsip</button><button data-p="setup">Setup</button></nav></aside>
@@ -94,9 +101,10 @@ input,select,textarea{transition:border-color .2s,box-shadow .2s}input:focus,sel
  <label>Tahun<select name="tahun" required></select></label>
  <label>Tanggal<input type="date" name="tanggal" required></label>
  <div id="denda">
-  <label>Nilai Dasar Pengenaan Denda (Rp)<input name="nilai" class="rp" inputmode="numeric"></label>
+  <label>Nilai Dasar Pengenaan Denda (Rp)<input name="nilai" class="rp" inputmode="decimal"></label>
   <label>Keterlambatan (Hari)<input name="hari" type="number" min="1"></label></div>
- <label>Total Pembayaran (Rp)<input name="total" class="rp" inputmode="numeric" required></label>
+ <label>Total Pembayaran (Rp)<input name="total" class="rp" inputmode="decimal" required></label>
+ <button type="button" id="bulat" style="align-self:end;margin-bottom:12px">Bulatkan</button><input type="hidden" name="bulat">
  <h2>Penandatangan</h2>
  <label>Pengguna Anggaran<select name="pa" required></select></label>
  <label>Bendahara Pengeluaran<select name="bendahara" required></select></label>
@@ -113,7 +121,8 @@ const $=s=>document.querySelector(s),f=$('#f'),E=f.elements;
 const JENIS={rekening:['No. Rekening'],keterangan:['Keterangan'],pekerjaan:['Pekerjaan','Kode bidang (mis. BM)'],cv:['Nama CV','Nama Direktur'],pa:['Pengguna Anggaran','NIP'],bendahara:['Bendahara Pengeluaran','NIP'],tahun:['Tahun']};
 let db={opsi:[],sts:[]},edit=null,pin='';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
-const num=s=>Number(String(s).replace(/\D/g,''))||0,rp=n=>Number(n).toLocaleString('id-ID');
+const num=s=>Number(String(s).replace(/[^\d,]/g,'').replace(',','.'))||0,rp=n=>Number(n).toLocaleString('id-ID',{maximumFractionDigits:2});
+const ketik=v=>{const[a,b]=v.replace(/[^\d,]/g,'').split(',');return a?rp(Number(a))+(b===undefined?'':','+b.slice(0,2)):''};
 const tgl=s=>s?new Date(s+'T00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'}):'';
 const isDenda=k=>/^denda keterlambatan/i.test(k);
 const nomor=d=>`${d.urut?String(d.urut).padStart(3,'0'):'___'}/KPA-${d.bidang||'__'}/DPUPR/${d.tahun||'____'}`;
@@ -148,8 +157,9 @@ function surat(d){
   return w.map((k,n)=>{if(n===w.length-1)return T(449,Y,k,R);const t=T(x,Y,k);x+=lebar(k)+sela;return t}).join('')}).join('');
  y+=(baris.length-1)*13.5;const total=d.total?rp(d.total):'';
  o+=T(512,y,total,R);
- if(isDenda(d.keterangan))o+=T(296,y+26,'(Nilai dasar pengenaan denda x keterlambatan x (1/1000))',C)+T(296,y+39.5,`(${rp(d.nilai||0)} x ${d.hari||0} x (1/1000)) = ${total}`,C);
- const huruf=d.total?bilang(d.total)+' rupiah.':'';
+ if(isDenda(d.keterangan))o+=T(296,y+26,'(Nilai dasar pengenaan denda x keterlambatan x (1/1000))',C)+T(296,y+39.5,`(${rp(d.nilai||0)} x ${d.hari||0} x (1/1000)) = ${rp(d.asli??d.total??0)}`,C);
+ const utuh=Math.floor(d.total||0),sen=Math.round(((d.total||0)-utuh)*100);
+ const huruf=d.total?bilang(utuh)+' rupiah'+(sen?' '+bilang(sen)+' sen':'')+'.':'';
  const h=wrap(huruf.charAt(0).toUpperCase()+huruf.slice(1),250);
  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 612 1008" font-family="Calibri,Carlito,sans-serif" font-size="9.2" fill="#000">
 <g fill="none" stroke="#000" stroke-width=".8"><path d="M36.4 52.4H579V904H36.4Z M208 213.5H467V253H208Z"/></g>
@@ -175,17 +185,19 @@ function baca(){
  $('#denda').hidden=!x;E.nilai.required=E.hari.required=x;E.total.readOnly=x;
  $('#lurut').hidden=d.mode!=='manual';E.urut.required=d.mode==='manual';
  d.nilai=num(d.nilai);d.hari=num(d.hari);
- if(x){d.total=Math.round(d.nilai*d.hari/1000);E.total.value=d.total?rp(d.total):''}else d.total=num(d.total);
+ if(x){d.asli=Math.round(d.nilai*d.hari/10)/100;E.total.value=d.asli?rp(d.asli):''}else d.asli=num(d.total);
+ d.total=d.bulat?Math.round(d.asli/10)*10:d.asli;
+ $('#bulat').textContent=d.bulat&&d.total?`Batal bulatkan (Rp${rp(d.total)})`:'Bulatkan';
  if(d.mode!=='manual')d.urut=edit&&edit.bidang===d.bidang&&edit.tahun===d.tahun?edit.urut:'';
  return d;
 }
 const tampil=()=>$('#preview').innerHTML=surat(baca());
 function isi(d){
- edit=d?.id?d:null;f.reset();
+ edit=d?.id?d:null;f.reset();E.bulat.value='';
  for(const j in JENIS){const names=db.opsi.filter(o=>o.jenis===j).map(o=>o.nama);
   if(d?.[j]&&!names.includes(d[j]))names.push(d[j]);
   E[j].innerHTML='<option value="">Pilih</option>'+names.map(n=>`<option>${esc(n)}</option>`).join('')}
- for(const k in d||{})if(E[k])E[k].value=['nilai','total'].includes(k)?rp(d[k]):d[k];
+ for(const k in d||{})if(E[k])E[k].value=['nilai','total'].includes(k)?rp(k==='total'?d.asli??d.total:d[k]):d[k];
  tampil();
 }
 async function api(path,method='GET',body){
@@ -200,7 +212,7 @@ function buka(p){
  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==p);
  document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('on',b.dataset.p===p);if(b.dataset.p===p)$('#judul').textContent=b.textContent});
  $('#csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
- const rows=[['No. Kontrak','Tanggal','Keterangan','Nama CV','Lokasi','Total'],...tersaring().map(d=>[nomor(d),d.tanggal,d.keterangan,d.cv,d.lokasi,d.total])];
+ const rows=[['No. Kontrak','Tanggal','Keterangan','Nama CV','Lokasi','Total'],...tersaring().map(d=>[nomor(d),d.tanggal,d.keterangan,d.cv,d.lokasi,String(d.total).replace('.',',')])];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}));a.download='arsip-sts.csv';a.click()};
 if(innerWidth<860)document.body.classList.add('hide');
 }
@@ -220,8 +232,9 @@ function setup(){
 const cetak=d=>{document.fonts.ready.then(()=>{$('#print').innerHTML=surat(d);print()})};
 $('#menu').onclick=()=>document.body.classList.toggle('hide');
 $('nav').onclick=e=>{const p=e.target.dataset.p;if(p){if(p==='buat')isi();buka(p)}};
-f.oninput=e=>{if(e.target.classList.contains('rp'))e.target.value=num(e.target.value)?rp(num(e.target.value)):'';
+f.oninput=e=>{if(e.target.classList.contains('rp'))e.target.value=ketik(e.target.value);
  if(e.target.name==='tanggal'&&!E.tahun.value)E.tahun.value=e.target.value.slice(0,4);tampil()};
+$('#bulat').onclick=()=>{E.bulat.value=E.bulat.value?'':'1';tampil()};
 $('#baru').onclick=()=>isi();
 f.onsubmit=async e=>{e.preventDefault();const d=baca(),b=f.querySelector('.pri');
  if(!d.bidang)return say('Isi kode bidang pekerjaan di Setup');
