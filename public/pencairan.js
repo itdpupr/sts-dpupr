@@ -142,10 +142,13 @@ function isiBap(b){
  editBap=b||null;const F=P.bap.elements;P.bap.reset();
  const list=daftarTtd(),awal=b?b.cfg:penanda();
  for(const[k,jab,n]of TTD){
-  // Jabatan yang sesuai tampil paling atas.
-  const names=[...new Set([...list].sort((x,y)=>(y.jabatan===jab)-(x.jabatan===jab)).map(x=>x.nama))];
-  if(awal[n]&&!names.includes(awal[n]))names.unshift(awal[n]);
-  F[k].innerHTML=names.map(x=>`<option>${esc(x)}</option>`).join('');F[k].value=awal[n]||names[0]||''}
+  // Jabatan yang sesuai tampil paling atas; ejaan lain untuk orang yang sama digabung.
+  const urut=[...list].sort((x,y)=>(y.jabatan===jab)-(x.jabatan===jab)),unik=new Map();
+  for(const x of urut)if(!unik.has(sama(x.nama,x.nip)))unik.set(sama(x.nama,x.nip),x.nama);
+  let pilih=awal[n]&&unik.get(sama(awal[n],awal[TTD.find(t=>t[0]===k)[3]]));
+  const names=[...new Set(unik.values())];
+  if(!pilih&&awal[n]){pilih=awal[n];names.unshift(pilih)}
+  F[k].innerHTML=names.map(x=>`<option>${esc(x)}</option>`).join('');F[k].value=pilih||names[0]||''}
  $('#segar').hidden=!b;
  if(b){for(const k of['urut','tanggal','bulan','jml'])F[k].value=b[k];for(const k of['nilai','retensi','uangMuka'])F[k].value=rp(b[k])}
  else{const akhir=Math.max(0,...bapTA().map(x=>x.bulan+x.jml-1));F.bulan.value=Math.min(akhir+1,12);otomatis()}
@@ -161,13 +164,13 @@ function isiKw(id){
  const b=list.find(x=>x.id==id)||list[0];idKw=b?.id;
  F.bap.innerHTML=list.map(x=>`<option value="${x.id}">${esc(namaBap(x))}</option>`).join('')||'<option value="">Buat BAP dulu</option>';
  F.bap.value=idKw??'';
- for(const k of['bku','bkp','tglBuku','buku','tgl','cheque','kontan'])F[k].value=b?.kw?.[k]||'';
  $('#dariBap').textContent=b?`Dari BAP: ${nomorBap(b)}, ${tgl(b.tanggal)}, Rp ${rp(b.nilai)}`:'';
  tampilKw();
 }
 function bacaKw(){
  const b=db.bap.find(x=>x.id===idKw);if(!b)return null;
- const{bap,...kw}=Object.fromEntries(new FormData(P.kw));return{...b,kw};
+ // Isian dari Setting Kwitansi tahun itu; bila belum pernah disimpan, pakai data lama di BAP.
+ return{...b,kw:db.ta[tahunKontrak(b.cfg)]?.kw||b.kw||{}};
 }
 const tampilKw=()=>{const b=bacaKw();$('#pvkw').innerHTML=b?cetakanKwitansi(b):''};
 const tglRingkasan=()=>$('#trk').value;
@@ -197,8 +200,7 @@ $('#tbap').onclick=async e=>{const t=e.target.closest('button'),a=t?.dataset.a,b
  pilihTA(tahunKontrak(b.cfg));buka('bap');isiBap(b);scrollTo({top:0})};
 $('#tambahBap').onclick=()=>{buka('bap');isiBap()};
 P.kw.oninput=e=>e.target.name==='bap'?isiKw(e.target.value):tampilKw();
-P.kw.onsubmit=async e=>{e.preventDefault();const b=bacaKw();if(!b)return say('Buat BAP dulu');
- await api('bap/'+b.id,'PUT',b);await muat();isiKw(b.id);say('Kwitansi disimpan')};
+P.kw.onsubmit=e=>e.preventDefault();
 $('#kwCetak').onclick=()=>{const b=bacaKw();b?cetakHalaman('Kwitansi '+periode(b),cetakanKwitansi(b)):say('Buat BAP dulu')};
 $('#kwPaket').onclick=()=>{const b=bacaKw();b?cetakHalaman('Pencairan '+periode(b),cetakanBap(b),cetakanKwitansi(b),cetakanRingkasan(b.cfg,b.tanggal)):say('Buat BAP dulu')};
 $('#trk').oninput=tampilRingkasan;
@@ -246,4 +248,14 @@ $('#setup').addEventListener('click',async e=>{
  const t=Number($('#taBaru').value);
  if(!(t>=2000&&t<=2100))return say('Tahun tidak valid');
  if(db.ta[t])return say('Tahun anggaran sudah ada');
- await api('setelan/'+t,'PUT',db.setelan);taAktif=String(t);await muat();say(`Tahun ${t} dibuat. Sesuaikan anggaran dan Pihak Pertama.`)});
+ await api('setelan/'+t,'PUT',{...db.setelan,kw:undefined});taAktif=String(t);await muat();say(`Tahun ${t} dibuat. Sesuaikan anggaran dan Pihak Pertama.`)});
+
+/* --- Pengaturan > Setting Kwitansi --- */
+function setupKwitansi(){
+ const k=db.setelan.kw||{},mati=db.admin?'':' disabled';
+ const isian=[['bku','No. Buku Kas Umum'],['bkp','No. Buku Kas Pembantu'],['tglBuku','Tanggal buku','date'],['buku','No. Buku'],['tgl','Tanggal kwitansi','date'],['cheque','Cheque No.'],['kontan','Kontan']]
+  .map(([n,l,t])=>`<label>${l}<input name="${n}" type="${t||'text'}" value="${esc(k[n])}"${mati}></label>`).join('');
+ return`<form id="fkw" class="card form"><h2>Setting Kwitansi Tahun Anggaran ${taAktif}</h2><p class="lebar">Berlaku untuk semua kwitansi pada tahun ini. Ubah sebelum mencetak bila isinya berbeda tiap pembayaran.</p>${isian}<div class="aksi"><button class="pri">Simpan pengaturan</button></div></form>`;
+}
+$('#setup').addEventListener('submit',async e=>{if(e.target.id!=='fkw')return;
+ await api('setelan/'+taAktif,'PUT',{...db.setelan,kw:Object.fromEntries(new FormData(e.target))});await muat();say('Setting Kwitansi disimpan')});

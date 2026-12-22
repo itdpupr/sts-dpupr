@@ -188,10 +188,8 @@ aside{overflow:auto}nav summary{cursor:pointer;font-weight:800;padding:8px 6px;f
 </section>
 <section id="kw" class="dua"><form id="fk" class="card form">
  <label class="lebar">Ambil dari BAP<select name="bap"></select></label><p id="dariBap" class="lebar"></p>
- <label>No. Buku Kas Umum<input name="bku"></label><label>No. Buku Kas Pembantu<input name="bkp"></label>
- <label>Tanggal buku<input type="date" name="tglBuku"></label><label>No. Buku<input name="buku"></label>
- <label>Tanggal kwitansi<input type="date" name="tgl"></label><label>Cheque No.<input name="cheque"></label><label>Kontan<input name="kontan"></label>
- <div class="aksi"><button class="pri">Simpan Kwitansi</button><button type="button" id="kwCetak">Cetak / PDF</button><button type="button" id="kwPaket">Cetak paket (3 hal.)</button></div>
+ <p class="lebar">Nomor buku, tanggal, dan cek diatur di Pengaturan › Setting Kwitansi.</p>
+ <div class="aksi"><button type="button" class="pri" id="kwCetak">Cetak / PDF</button><button type="button" id="kwPaket">Cetak paket (3 hal.)</button></div>
 </form><div id="pvkw" class="pv"></div></section>
 <section id="ringkasan" class="dua"><div class="card"><p>Terisi otomatis dari Pengaturan › BAP Satpam.</p>
 <label>Tanggal surat<input type="date" id="trk"></label><button class="pri" id="rkCetak">Cetak / PDF</button></div><div id="pvrk" class="pv"></div></section>
@@ -291,7 +289,9 @@ async function api(path,method='GET',body){
 // Penandatangan tunggal diturunkan menjadi pilihan PA, Bendahara, dan PPTK.
 const PERAN={'Pengguna Anggaran':'pa','Bendahara Pengeluaran':'bendahara',PPTK:'pptk'};
 const orang=o=>{try{return JSON.parse(o.info)}catch{return{}}};
-const muat=async()=>{db=await api('data');for(const o of db.opsi.filter(o=>o.jenis==='ttd')){const x=orang(o);if(PERAN[x.jabatan])db.opsi.push({jenis:PERAN[x.jabatan],nama:o.nama,info:x.nip})}pilihTA(taAktif);arsip();setup();hak();luar(false)};
+// Orang yang sama (NIP sama, atau nama sama tanpa tanda baca) hanya tampil sekali.
+const sama=(nama,nip)=>String(nip||'').replace(/\D/g,'')||String(nama||'').toLowerCase().replace(/[^a-z]/g,'');
+const muat=async()=>{db=await api('data');for(const o of db.opsi.filter(o=>o.jenis==='ttd')){const x=orang(o);if(PERAN[x.jabatan]&&!db.opsi.some(p=>p.jenis===PERAN[x.jabatan]&&sama(p.nama,p.info)===sama(o.nama,x.nip)))db.opsi.push({jenis:PERAN[x.jabatan],nama:o.nama,info:x.nip})}pilihTA(taAktif);arsip();setup();hak();luar(false)};
 function hak(){
  $('[data-p=setup]').hidden=!db.admin;$('#akun').textContent=`Keluar (${db.user})`;
 }
@@ -331,13 +331,14 @@ function arsip(){
  $('tbody').innerHTML=tersaring().map(d=>`<tr><td>${esc(nomor(d))}</td><td>${tgl(d.tanggal)}</td><td>${esc(d.keterangan)}</td><td>${esc(d.cv)}</td><td>${esc(d.pekerjaan)}</td><td style="min-width:220px">${esc(d.lokasi)}</td><td>${rp(d.total)}</td><td style="white-space:nowrap" data-id="${d.id}">${['Lihat','Edit','Cetak',...(db.admin?['Hapus']:[])].map(a=>ikon(a)).join('')}</td></tr>`).join('')||'<tr><td colspan="8">Belum ada STS. Buat dari menu STS.</td></tr>';
 }
 let tab='rekening';
-const GRUP={'Surat Tanda Setoran':['rekening','keterangan','pekerjaan','cv','tahun'],'Penandatangan':['ttd'],'Berita Acara Pembayaran':['satpam','kebersihan'],'Akun':['akun']};
-const NAMA={ttd:'Penandatangan',satpam:'BAP Satpam',kebersihan:'BAP Kebersihan',akun:'Akun Pengguna'};
+const GRUP={'Surat Tanda Setoran':['rekening','keterangan','pekerjaan','cv','tahun'],'Penandatangan':['ttd'],'Berita Acara Pembayaran':['satpam','kebersihan','kwitansi'],'Akun':['akun']};
+const NAMA={ttd:'Penandatangan',satpam:'BAP Satpam',kebersihan:'BAP Kebersihan',kwitansi:'Setting Kwitansi',akun:'Akun Pengguna'};
 function setup(){
  const menu=`<nav class="grup card" aria-label="Kategori pengaturan">${Object.entries(GRUP).map(([g,l])=>`<div><h3>${g}</h3>${l.map(j=>`<button type="button" data-tab="${j}" class="${j===tab?'pri':''}">${NAMA[j]||JENIS[j][0]}</button>`).join('')}</div>`).join('')}</nav>`;
  let isi;
  if(tab==='satpam'||tab==='kebersihan')isi=db.setelan.ta?setupPencairan(tab):'';
  else if(tab==='ttd')isi=setupTtd();
+ else if(tab==='kwitansi')isi=db.setelan.ta?setupKwitansi():'';
  else if(tab==='akun')isi=`<form id="fa" class="card form"><h2>Tambah akun</h2><label>Username<input name="nama" required pattern="[A-Za-z]{3,20}" title="3–20 huruf" autocomplete="off"></label><label>Password (minimal 8 karakter)<input name="pass" type="password" required minlength="8" autocomplete="new-password"></label><label>Peran<select name="peran"><option value="admin">Admin</option><option value="petugas">Petugas</option></select></label><div class="aksi"><button class="pri">Tambah akun</button></div></form>
  <div class="card scroll"><table><thead><tr><th>Username</th><th>Peran</th><th>Aksi</th></tr></thead><tbody>${(db.akun||[]).map(a=>`<tr><td>${esc(a.nama)}</td><td>${esc(a.peran)}</td><td>${a.nama===db.user?'Sedang dipakai':`<button type="button" data-akun="${esc(a.nama)}">Hapus</button>`}</td></tr>`).join('')||'<tr><td colspan="3">Belum ada akun tambahan.</td></tr>'}</tbody></table></div>`;
  else{const [t,i]=JENIS[tab],list=db.opsi.filter(o=>o.jenis===tab);
