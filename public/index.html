@@ -112,8 +112,8 @@ select option:hover,select option:focus{background:#dcefed}select option:checked
 </form>
 <div id="preview"></div></section>
 <section id="arsip" class="card">
- <div class="row"><input id="cari" type="search" placeholder="Cari CV, lokasi, atau nomor"><button id="csv">Unduh CSV</button></div>
- <div class="scroll"><table><thead><tr><th>No. Kontrak</th><th>Tanggal</th><th>Keterangan</th><th>Nama CV</th><th>Total (Rp)</th><th>Aksi</th></tr></thead><tbody></tbody></table></div></section>
+ <div class="row"><input id="cari" type="search" placeholder="Cari CV, pekerjaan, lokasi, atau nomor"><button id="csv">Unduh CSV</button></div>
+ <div class="scroll"><table><thead><tr><th>No. Kontrak</th><th>Tanggal</th><th>Keterangan</th><th>Nama CV</th><th>Pekerjaan</th><th>Lokasi Pekerjaan</th><th>Total (Rp)</th><th>Aksi</th></tr></thead><tbody></tbody></table></div></section>
 <section id="setup"></section></main>
 <div id="msg" class="glass" role="status"></div><div id="print"></div>
 <script>
@@ -213,16 +213,16 @@ function buka(p){
  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==p);
  document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('on',b.dataset.p===p);if(b.dataset.p===p)$('#judul').textContent=b.textContent});
  $('#csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
- const rows=[['No. Kontrak','Tanggal','Keterangan','Nama CV','Lokasi','Total'],...tersaring().map(d=>[nomor(d),d.tanggal,d.keterangan,d.cv,d.lokasi,String(d.total).replace('.',',')])];
+ const rows=[['No. Kontrak','Tanggal','Keterangan','Nama CV','Pekerjaan','Lokasi Pekerjaan','Total'],...tersaring().map(d=>[nomor(d),d.tanggal,d.keterangan,d.cv,d.pekerjaan,d.lokasi,String(d.total).replace('.',',')])];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}));a.download='arsip-sts.csv';a.click()};
 if(innerWidth<860)document.body.classList.add('hide');
 }
-const tersaring=()=>db.sts.filter(d=>[nomor(d),d.cv,d.lokasi,d.keterangan].join(' ').toLowerCase().includes($('#cari').value.toLowerCase()));
+const tersaring=()=>db.sts.filter(d=>[nomor(d),d.cv,d.pekerjaan,d.lokasi,d.keterangan].join(' ').toLowerCase().includes($('#cari').value.toLowerCase()));
 const IKON={Lihat:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0',Edit:'M4 20h4L19 9l-4-4L4 16v4Zm9-13 4 4',Cetak:'M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7Z',Hapus:'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14',simpan:'M5 12l5 5L20 7',tambah:'M12 5v14M5 12h14'};
 IKON.hapus=IKON.Hapus;
 const ikon=(a,label=a)=>`<button class="ik" data-a="${a}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IKON[a]}"/></svg></button>`;
 function arsip(){
- $('tbody').innerHTML=tersaring().map(d=>`<tr><td>${esc(nomor(d))}</td><td>${tgl(d.tanggal)}</td><td>${esc(d.keterangan)}</td><td>${esc(d.cv)}</td><td>${rp(d.total)}</td><td style="white-space:nowrap" data-id="${d.id}">${['Lihat','Edit','Cetak','Hapus'].map(a=>ikon(a)).join('')}</td></tr>`).join('')||'<tr><td colspan="6">Belum ada STS. Buat dari menu Buat STS.</td></tr>';
+ $('tbody').innerHTML=tersaring().map(d=>`<tr><td>${esc(nomor(d))}</td><td>${tgl(d.tanggal)}</td><td>${esc(d.keterangan)}</td><td>${esc(d.cv)}</td><td>${esc(d.pekerjaan)}</td><td style="min-width:220px">${esc(d.lokasi)}</td><td>${rp(d.total)}</td><td style="white-space:nowrap" data-id="${d.id}">${['Lihat','Edit','Cetak','Hapus'].map(a=>ikon(a)).join('')}</td></tr>`).join('')||'<tr><td colspan="8">Belum ada STS. Buat dari menu Buat STS.</td></tr>';
 }
 let tab='rekening';
 function setup(){
