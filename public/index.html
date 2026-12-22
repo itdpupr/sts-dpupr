@@ -1,6 +1,6 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Arsip STS</title>
-<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#14303a;--muted:#5d747c;--accent:#0f6e6a;--line:#d5e0e2}
 *{box-sizing:border-box}
@@ -80,9 +80,43 @@ label>select{display:flex;align-items:center;justify-content:space-between;gap:8
 select option{padding:12px 14px;line-height:1.5;white-space:normal;border-bottom:1px solid var(--line);cursor:pointer}
 select option:last-child{border-bottom:0}select option:nth-child(even){background:#f4f8f8}
 select option:hover,select option:focus{background:#dcefed}select option:checked{background:var(--accent);color:#fff}}
-</style></head><body>
+#akun{width:100%;margin-top:16px}dialog{border:0;border-radius:14px;padding:24px;width:min(340px,92vw);color:var(--ink)}
+dialog::backdrop{background:#14303a88;backdrop-filter:blur(6px)}dialog[open]{animation:muncul .25s ease}#salah{color:#b3261e;margin:0 0 10px}#salah:empty{display:none}
+#login{display:none}body.luar>aside,body.luar>main{display:none}
+body.luar>#login{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);flex:1;min-height:100vh;min-height:100dvh;background:#fff}
+.merek{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:32px;padding:32px 24px;text-align:center;color:#fff;background:#0f4d35}
+.segel{width:min(300px,70%);max-height:42vh;overflow:visible}
+.roset{fill:none;stroke:#8fd1ae;stroke-width:.8;opacity:.55;animation:putar 80s linear infinite}
+.centang{fill:none;stroke:#fff;stroke-width:8;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;animation:gambar .9s .6s ease backwards}
+.judul{animation:naik .7s .15s ease backwards}.judul h1{margin:0;font-size:clamp(48px,6vw,80px);font-weight:800;line-height:1.1}
+.judul p{margin:8px 0 0;font-size:clamp(15px,1.4vw,19px);color:#c5e6d4}
+.masuk{display:grid;place-items:center;padding:24px}
+#fl{width:min(360px,100%);padding:0;box-shadow:none;animation:naik .7s .3s ease backwards}
+#fl h2{font-size:26px;margin:0;color:#0f4d35}#fl p{color:var(--muted)}
+#fl input:not([type=checkbox]){padding:12px 14px;border-radius:10px}#fl input:focus{border-color:#17804f;box-shadow:0 0 0 3px #17804f26}
+#fl input[aria-invalid=true]{border-color:#b3261e}#fl [type=checkbox]{accent-color:#17804f}
+#fl .pri{width:100%;margin-top:12px;padding:12px;border:0;background:#17804f}
+body:not(.luar)>aside{animation:dari-kiri .5s ease backwards}body:not(.luar)>main{animation:naik .5s .1s ease backwards}
+#fl .err,#salah{display:block;color:#b3261e;margin:-6px 0 10px}#fl .err:empty,#salah:empty{display:none}#fl [aria-invalid=true]{border-color:#b3261e}
+#fl .lihat{display:flex;gap:8px;align-items:center;font-weight:400}#fl .lihat input{display:inline;width:auto;margin:0}
+#fl #salah{color:#b3261e}#salah:not(:empty){animation:goyang .35s}
+@keyframes dari-kiri{from{opacity:0;translate:-48px 0}}@keyframes dari-kanan{from{opacity:0;translate:48px 0}}
+@keyframes putar{to{rotate:360deg}}@keyframes gambar{from{stroke-dashoffset:1}}
+@keyframes goyang{25%{translate:-6px 0}75%{translate:6px 0}}
+@media(max-width:860px){body.luar>#login{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+.merek{gap:12px;padding:28px 16px}.segel{width:110px}.masuk{align-items:start;padding-top:32px}}
+</style></head><body class="luar">
 <aside class="glass"><b>Arsip STS</b><nav>
-<button data-p="beranda">Beranda</button><button data-p="buat">Buat STS</button><button data-p="arsip">Arsip</button><button data-p="setup">Setup</button></nav></aside>
+<button data-p="beranda">Beranda</button><button data-p="buat">Buat STS</button><button data-p="arsip">Arsip</button><button data-p="setup">Setup</button></nav><button id="akun">Keluar</button></aside>
+<div id="login"><div class="merek">
+<svg class="segel" viewBox="-160 -160 320 320" aria-hidden="true"><g class="roset"><ellipse rx="150" ry="58" transform="rotate(0)"/><ellipse rx="150" ry="58" transform="rotate(15)"/><ellipse rx="150" ry="58" transform="rotate(30)"/><ellipse rx="150" ry="58" transform="rotate(45)"/><ellipse rx="150" ry="58" transform="rotate(60)"/><ellipse rx="150" ry="58" transform="rotate(75)"/><ellipse rx="150" ry="58" transform="rotate(90)"/><ellipse rx="150" ry="58" transform="rotate(105)"/><ellipse rx="150" ry="58" transform="rotate(120)"/><ellipse rx="150" ry="58" transform="rotate(135)"/><ellipse rx="150" ry="58" transform="rotate(150)"/><ellipse rx="150" ry="58" transform="rotate(165)"/></g><circle r="52" fill="#0f4d35"/><path class="centang" pathLength="1" d="M-21 1l14 14 29-31"/></svg>
+<div class="judul"><h1>E-STS</h1><p>Surat Tanda Setoran Elektronik</p></div></div>
+<div class="masuk"><form id="fl" class="card" novalidate>
+<h2>Masuk</h2><p>Gunakan akun Anda untuk melanjutkan.</p>
+<label>Username<input name="user" autocomplete="username" maxlength="20"></label><small class="err" id="eu"></small>
+<label>Password<input name="pass" type="password" autocomplete="current-password" maxlength="100"></label><small class="err" id="ep"></small>
+<label class="lihat"><input type="checkbox" id="intip">Tampilkan password</label>
+<p id="salah" role="alert"></p><button class="pri">Masuk</button></form></div></div>
 <main><header class="glass card" style="padding:10px 14px"><button id="menu" aria-label="Tampilkan/sembunyikan menu">☰</button><h1 id="judul"></h1></header>
 <section id="beranda">
 <div class="card"><h2>Selamat datang di Arsip STS</h2><p>Buat, cetak, dan simpan Surat Tanda Setoran dalam satu tempat. Nomor kontrak, denda, dan terbilang dihitung otomatis.</p>
@@ -119,7 +153,7 @@ select option:hover,select option:focus{background:#dcefed}select option:checked
 <script>
 const $=s=>document.querySelector(s),f=$('#f'),E=f.elements;
 const JENIS={rekening:['No. Rekening'],keterangan:['Keterangan'],pekerjaan:['Pekerjaan','Kode bidang (mis. BM)'],cv:['Nama CV','Nama Direktur'],pa:['Pengguna Anggaran','NIP'],bendahara:['Bendahara Pengeluaran','NIP'],tahun:['Tahun']};
-let db={opsi:[],sts:[]},edit=null,pin='';
+let db={opsi:[],sts:[]},edit=null;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
 const num=s=>Number(String(s).replace(/[^\d,]/g,'').replace(',','.'))||0,rp=n=>Number(n).toLocaleString('id-ID',{maximumFractionDigits:2});
 const ketik=v=>{const[a,b]=v.replace(/[^\d,]/g,'').split(',');return a?rp(Number(a))+(b===undefined?'':','+b.slice(0,2)):''};
@@ -202,12 +236,33 @@ function isi(d){
  tampil();
 }
 async function api(path,method='GET',body){
- const r=await fetch('/api/'+path,{method,headers:{'x-pin':pin},body:body&&JSON.stringify(body)});
+ const r=await fetch('/api/'+path,{method,body:body&&JSON.stringify(body)});
  const j=await r.json().catch(()=>({error:'Server tidak merespons'}));
- if(!r.ok){if(r.status===401&&(pin=prompt('PIN admin')||''))return api(path,method,body);say(j.error);throw Error(j.error)}
+ if(!r.ok){if(r.status===401&&path!=='login')luar(true);say(j.error);throw Error(j.error)}
  return j;
 }
-const muat=async()=>{db=await api('data');arsip();setup()};
+const muat=async()=>{db=await api('data');arsip();setup();hak();luar(false)};
+function hak(){
+ $('[data-p=setup]').hidden=!db.admin;$('#akun').textContent=`Keluar (${db.user})`;
+}
+function luar(v){
+ document.body.classList.toggle('luar',v);if(!v)return;
+ db={opsi:[],sts:[]};$('#fl').reset();$('#preview').innerHTML=$('tbody').innerHTML='';
+ $('#fl').elements.pass.type='password';['#eu','#ep','#salah'].forEach(k=>$(k).textContent='');
+}
+$('#akun').onclick=async()=>{await api('logout','POST');luar(true)};
+$('#intip').onchange=e=>$('#fl').elements.pass.type=e.target.checked?'text':'password';
+$('#fl').oninput=e=>{const k={user:'#eu',pass:'#ep'}[e.target.name];if(k){$(k).textContent=$('#salah').textContent='';e.target.removeAttribute('aria-invalid')}};
+$('#fl').onsubmit=async e=>{e.preventDefault();
+ const{user,pass}=$('#fl').elements,tombol=$('#fl .pri'),u=user.value.trim();
+ const salah=[[user,'#eu',!u?'Username wajib diisi':/^[a-z]{3,20}$/i.test(u)?'':'Username 3–20 huruf'],
+  [pass,'#ep',!pass.value?'Password wajib diisi':pass.value.length<8?'Password minimal 8 karakter':'']];
+ for(const[el,k,t]of salah){$(k).textContent=t;el.setAttribute('aria-invalid',!!t)}
+ const gagal=salah.find(x=>x[2]);if(gagal)return gagal[0].focus();
+ tombol.disabled=true;tombol.textContent='Memeriksa…';
+ try{await api('login','POST',{user:u,pass:pass.value});await muat();isi();buka('beranda')}
+ catch(x){$('#salah').textContent=x.message}
+ finally{tombol.disabled=false;tombol.textContent='Masuk'}};
 function buka(p){
  tc.hidden=p!=='buat';$('#preview').classList.remove('besar');
  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==p);
@@ -222,7 +277,7 @@ const IKON={Lihat:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6
 IKON.hapus=IKON.Hapus;
 const ikon=(a,label=a)=>`<button class="ik" data-a="${a}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IKON[a]}"/></svg></button>`;
 function arsip(){
- $('tbody').innerHTML=tersaring().map(d=>`<tr><td>${esc(nomor(d))}</td><td>${tgl(d.tanggal)}</td><td>${esc(d.keterangan)}</td><td>${esc(d.cv)}</td><td>${esc(d.pekerjaan)}</td><td style="min-width:220px">${esc(d.lokasi)}</td><td>${rp(d.total)}</td><td style="white-space:nowrap" data-id="${d.id}">${['Lihat','Edit','Cetak','Hapus'].map(a=>ikon(a)).join('')}</td></tr>`).join('')||'<tr><td colspan="8">Belum ada STS. Buat dari menu Buat STS.</td></tr>';
+ $('tbody').innerHTML=tersaring().map(d=>`<tr><td>${esc(nomor(d))}</td><td>${tgl(d.tanggal)}</td><td>${esc(d.keterangan)}</td><td>${esc(d.cv)}</td><td>${esc(d.pekerjaan)}</td><td style="min-width:220px">${esc(d.lokasi)}</td><td>${rp(d.total)}</td><td style="white-space:nowrap" data-id="${d.id}">${['Lihat','Edit','Cetak',...(db.admin?['Hapus']:[])].map(a=>ikon(a)).join('')}</td></tr>`).join('')||'<tr><td colspan="8">Belum ada STS. Buat dari menu Buat STS.</td></tr>';
 }
 let tab='rekening';
 function setup(){
@@ -266,7 +321,7 @@ if(innerWidth<860)document.body.classList.add('hide');
 const K=(x,y,w,h,c='#fff')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${c}"/>`,A='#0f6e6a',G='#d5e0e2';
 const baris=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
 const langkah=[
- ['1. Lengkapi Setup','Isi rekening, pekerjaan dan kode bidang, CV dan direktur, serta penandatangan.',3,baris(4,i=>K(90,22+i*36,140,22,G)+K(238,22+i*36,48,22,A))],
+ ['1. Lengkapi Setup','Sebagai admin, isi rekening, pekerjaan dan kode bidang, CV dan direktur, serta penandatangan.',3,baris(4,i=>K(90,22+i*36,140,22,G)+K(238,22+i*36,48,22,A))],
  ['2. Isi Buat STS','Pilih dari daftar dan lengkapi isian. Klik pratinjau untuk memperbesar.',1,baris(5,i=>K(90,20+i*28,108,20,G))+K(212,16,80,136,G)+baris(6,i=>K(220,28+i*18,64,5))],
  ['3. Simpan lalu cetak','Klik Simpan STS, kemudian Cetak di kanan atas. Gunakan skala 100%.',1,K(226,16,62,22,A)+K(120,48,90,118,G)+baris(6,i=>K(130,60+i*16,70,5))],
  ['4. Kelola Arsip','Cari, lihat, edit, cetak ulang, atau unduh CSV.',2,K(90,18,140,20,G)+baris(4,i=>K(90,50+i*30,130,18,G)+K(228,50+i*30,28,18,A)+K(262,50+i*30,28,18,A))]];
@@ -278,5 +333,5 @@ const geser=n=>slides.scrollTo({left:(ke()+n)*slides.clientWidth,behavior:'smoot
 slides.onscroll=nomorHal;$('#kiri').onclick=()=>geser(-1);$('#kanan').onclick=()=>geser(1);nomorHal();
 $('#preview').onclick=e=>e.currentTarget.classList.toggle('besar');
 document.fonts.load('9.2px Carlito').then(()=>tampil()).catch(()=>{});
-buka('beranda');muat().then(()=>isi());
+buka('beranda');muat().then(()=>isi(),()=>{});
 </script></body></html>
