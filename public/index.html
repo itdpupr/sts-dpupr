@@ -160,7 +160,7 @@ function arsip(){
 function setup(){
  $('#setup').innerHTML=Object.entries(JENIS).map(([j,[t,i]])=>`<div class="card" style="margin-bottom:12px"><h2>${t}</h2>${[...db.opsi.filter(o=>o.jenis===j),{}].map(o=>`<div class="row" data-j="${j}" data-id="${o.id||''}"><input aria-label="${t}" placeholder="${t} baru" value="${esc(o.nama)}">${i?`<input aria-label="${i}" placeholder="${i}" value="${esc(o.info)}">`:''}<button>${o.id?'Simpan':'Tambah'}</button>${o.id?'<button>Hapus</button>':''}</div>`).join('')}</div>`).join('');
 }
-const minta=()=>pin||=prompt('PIN admin')||'';
+const minta=()=>true;
 const cetak=d=>{$('#print').innerHTML=surat(d);document.fonts.ready.then(()=>print())};
 $('#menu').onclick=()=>document.body.classList.toggle('hide');
 $('nav').onclick=e=>{const p=e.target.dataset.p;if(p){if(p==='buat')isi();buka(p)}};
