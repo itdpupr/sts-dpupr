@@ -9,13 +9,11 @@ export default {
     if (api !== 'api') return env.ASSETS.fetch(req);
     const db = env.DB, m = req.method;
     const run = (q, ...v) => db.prepare(q).bind(...v);
-    const admin = env.ADMIN_PIN && req.headers.get('x-pin') === env.ADMIN_PIN;
     try {
       if (m === 'GET') {
         const [opsi, sts] = await db.batch([run('SELECT * FROM opsi ORDER BY nama'), run('SELECT * FROM sts ORDER BY id DESC')]);
         return json({ opsi: opsi.results, sts: sts.results.map(r => ({ ...JSON.parse(r.data), id: r.id, urut: r.urut })) });
       }
-      if ((res === 'opsi' || m === 'DELETE') && !admin) return fail('PIN admin salah', 401);
       if (m === 'DELETE') {
         await run(`DELETE FROM ${res === 'opsi' ? 'opsi' : 'sts'} WHERE id=?`, id).run();
         return json({});
