@@ -1,0 +1,195 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arsip STS</title>
+<link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#14303a;--muted:#5d747c;--accent:#0f6e6a;--line:#d5e0e2}
+*{box-sizing:border-box}
+body{margin:0;font:14px 'Plus Jakarta Sans',sans-serif;color:var(--ink);display:flex;min-height:100vh;
+ background:radial-gradient(at 10% 10%,#b5dcd6,transparent 45%),radial-gradient(at 90% 90%,#c5d5ee,transparent 45%),#edf3f3 fixed}
+.glass{background:#ffffff80;backdrop-filter:blur(18px);border:1px solid #fff}
+aside{width:200px;flex:none;padding:16px;position:sticky;top:0;height:100vh;border-radius:0 18px 18px 0}
+.hide aside{display:none}
+aside b{display:block;font-size:18px;margin:4px 10px 20px}
+nav button{display:block;width:100%;text-align:left;border:0;background:none;margin-bottom:4px}
+nav button.on{background:var(--accent);color:#fff}
+main{flex:1;padding:16px 24px;min-width:0}
+header{display:flex;gap:12px;align-items:center;margin-bottom:16px}h1{font-size:20px;margin:0}
+button,input,select,textarea{font:inherit;color:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+button{cursor:pointer;font-weight:600}.pri{background:var(--accent);color:#fff}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:#fff;border-radius:14px;padding:20px;box-shadow:0 8px 30px #14303a12}
+.grid{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;align-items:start}
+label{display:block;font-weight:600;margin-bottom:12px}label>*{display:block;width:100%;margin-top:4px;font-weight:400}
+h2{font-size:15px;margin:8px 0 12px}
+#preview svg{width:100%;height:auto;background:#fff;box-shadow:0 4px 24px #14303a22}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid var(--line);text-align:left}
+td button{margin:0 4px 0 0;padding:4px 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.row input{flex:1;min-width:120px}
+#msg{position:fixed;right:16px;bottom:16px;padding:10px 16px;border-radius:10px}#msg:empty{display:none}
+#print{display:none}[hidden]{display:none!important}
+@media(max-width:860px){.grid{grid-template-columns:1fr}aside{position:fixed;z-index:2}body:not(.hide) main{opacity:.4}}
+@page{size:612pt 1008pt;margin:0}
+@media print{body{display:block;background:#fff;min-height:0}body>:not(#print){display:none!important}#print{display:block}#print svg{width:612pt;height:1007pt;display:block}}
+</style></head><body>
+<aside class="glass"><b>Arsip STS</b><nav>
+<button data-p="buat">Buat STS</button><button data-p="arsip">Arsip</button><button data-p="setup">Setup</button></nav></aside>
+<main><header class="glass card" style="padding:10px 14px"><button id="menu" aria-label="Tampilkan/sembunyikan menu">☰</button><h1 id="judul"></h1></header>
+<section id="buat" class="grid">
+<form id="f" class="card">
+ <label>No. Rekening<select name="rekening" required></select></label>
+ <h2>Rincian</h2>
+ <label>Keterangan<select name="keterangan" required></select></label>
+ <label>Pekerjaan<select name="pekerjaan" required></select></label>
+ <label>Nama CV<select name="cv" required></select></label>
+ <label>Lokasi Pekerjaan<textarea name="lokasi" rows="3" required></textarea></label>
+ <label>No. Kontrak<select name="mode"><option value="auto">Otomatis</option><option value="manual">Manual</option></select></label>
+ <label id="lurut">No. Urut<input name="urut" inputmode="numeric" pattern="\d{1,3}" maxlength="3"></label>
+ <label>Tahun<select name="tahun" required></select></label>
+ <label>Tanggal<input type="date" name="tanggal" required></label>
+ <div id="denda">
+  <label>Nilai Dasar Pengenaan Denda (Rp)<input name="nilai" class="rp" inputmode="numeric"></label>
+  <label>Keterlambatan (Hari)<input name="hari" type="number" min="1"></label></div>
+ <label>Total Pembayaran (Rp)<input name="total" class="rp" inputmode="numeric" required></label>
+ <h2>Penandatangan</h2>
+ <label>Pengguna Anggaran<select name="pa" required></select></label>
+ <label>Bendahara Pengeluaran<select name="bendahara" required></select></label>
+ <button class="pri">Simpan STS</button> <button type="button" id="baru">Isian baru</button>
+</form>
+<div id="preview"></div></section>
+<section id="arsip" class="card">
+ <div class="row"><input id="cari" type="search" placeholder="Cari CV, lokasi, atau nomor"><button id="csv">Unduh CSV</button></div>
+ <div class="scroll"><table><thead><tr><th>No. Kontrak</th><th>Tanggal</th><th>Keterangan</th><th>Nama CV</th><th>Total (Rp)</th><th>Aksi</th></tr></thead><tbody></tbody></table></div></section>
+<section id="setup"></section></main>
+<div id="msg" class="glass" role="status"></div><div id="print"></div>
+<script>
+const $=s=>document.querySelector(s),f=$('#f'),E=f.elements;
+const JENIS={rekening:['No. Rekening'],keterangan:['Keterangan'],pekerjaan:['Pekerjaan','Kode bidang (mis. BM)'],cv:['Nama CV','Nama Direktur'],pa:['Pengguna Anggaran','NIP'],bendahara:['Bendahara Pengeluaran','NIP'],tahun:['Tahun']};
+let db={opsi:[],sts:[]},edit=null,pin='';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+const num=s=>Number(String(s).replace(/\D/g,''))||0,rp=n=>Number(n).toLocaleString('id-ID');
+const tgl=s=>s?new Date(s+'T00:00').toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'}):'';
+const isDenda=k=>/^denda keterlambatan/i.test(k);
+const nomor=d=>`${d.urut?String(d.urut).padStart(3,'0'):'___'}/KPA-${d.bidang||'__'}/DPUPR/${d.tahun||'____'}`;
+const say=t=>{$('#msg').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('#msg').textContent='',4000)};
+
+function bilang(n){
+ const s=['','satu','dua','tiga','empat','lima','enam','tujuh','delapan','sembilan','sepuluh','sebelas'];
+ const j=(a,b)=>b?a+' '+bilang(b):a;
+ if(n<12)return s[n];
+ if(n<20)return s[n-10]+' belas';
+ if(n<100)return j(s[n/10|0]+' puluh',n%10);
+ if(n<200)return j('seratus',n-100);
+ if(n<1000)return j(s[n/100|0]+' ratus',n%100);
+ if(n<2000)return j('seribu',n-1000);
+ for(const[v,w]of[[1e12,'triliun'],[1e9,'miliar'],[1e6,'juta'],[1e3,'ribu']])if(n>=v)return j(bilang(Math.floor(n/v))+' '+w,n%v);
+}
+const ctx=document.createElement('canvas').getContext('2d');
+function wrap(text,max){
+ ctx.font='9.2px Carlito, Calibri';const out=[''];
+ for(const w of text.split(/\s+/).filter(Boolean)){const i=out.length-1,t=out[i]?out[i]+' '+w:w;
+  if(ctx.measureText(t).width>max&&out[i])out.push(w);else out[i]=t}
+ return out;
+}
+// Koordinat dalam pt, mengikuti contoh PDF (612 × 1008).
+function surat(d){
+ const T=(x,y,s,a='')=>`<text x="${x}" y="${y}" ${a}>${esc(s)}</text>`,C='text-anchor="middle"',B='font-weight="700"',R='text-anchor="end"';
+ const p=(d.pekerjaan||'').trim().split(' '),akhir=p.length>1?p.pop():'';
+ const baris=[`${d.keterangan||''} atas Pekerjaan ${p.join(' ')}`,`${akhir} ${d.lokasi||''} oleh ${d.cv||''} No.`,`Kontrak ${nomor(d)} Tanggal ${tgl(d.tanggal)}.`].flatMap(s=>wrap(s,286));
+ let y=358;let o=baris.map((s,i)=>T(306,y+i*13.5,s,C)).join('');
+ y+=(baris.length-1)*13.5;const total=d.total?rp(d.total):'';
+ o+=T(512,y,total,R);
+ if(isDenda(d.keterangan))o+=T(296,y+26,'(Nilai dasar pengenaan denda x keterlambatan x (1/1000))',C)+T(296,y+39.5,`(${rp(d.nilai||0)} x ${d.hari||0} x (1/1000)) = ${total}`,C);
+ const huruf=d.total?bilang(d.total)+' rupiah.':'';
+ const h=wrap(huruf.charAt(0).toUpperCase()+huruf.slice(1),250);
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 612 1008" font-family="Calibri,Carlito,sans-serif" font-size="9.2" fill="#000">
+<g fill="none" stroke="#000" stroke-width=".8"><path d="M36.4 52.4H579V904H36.4Z M208 213.5H467V253H208Z"/></g>
+${T(211,108,'SURAT TANDA SETORAN',B+' font-size="17.6"')}
+${T(58,139,'STS.  No.')}${T(382,139,'BPD Kal-Sel Cabang Marabahan')}${T(382,163,'No. Rekening  '+(d.rekening||''))}
+${T(58,200,'Harap diterima uang sebesar')}${T(187,200,total?'Rp'+total:'Rp',B)}${T(58,231,'( dengan huruf )')}
+${h.map((s,i)=>T(212,229+i*12.8,s)).join('')}
+${T(58,310,'Penerimaan :')}${T(84,335,'Kode Rekening')}${T(268,335,'Uraian Rincian Obyek')}${T(458,335,'Jumlah   (Rp.)')}
+${o}${T(295,484,'T  O  T  A  L')}${T(512,484,total,B+' '+R)}
+${T(166,534,'Mengetahui,',C)}${T(166,548,'Pengguna Anggaran  Dinas PU',C)}${T(320,548,'Bendahara Pengeluaran,',C)}
+${T(506,534,'Penyetor,',C)}${T(506,548,d.cv,C)}
+${T(166,628,d.pa,B+' '+C+' text-decoration="underline"')}${T(166,641,'NIP.  '+(d.paNip||''),C)}
+${T(320,628,d.bendahara,B+' '+C+' text-decoration="underline"')}${T(320,641,'NIP. '+(d.bendaharaNip||''),C)}
+${T(506,628,d.direktur,B+' '+C+' text-decoration="underline"')}${T(506,641,'Direktur',C)}
+${T(480,678,'Uang tersebut telah diterima',C)}${T(480,690,'. . . . . . . . . . . . .Tgl. . . . . . . . . . . . . . . . . . . .',C)}${T(480,703,'Pemegang Kas Daerah Kabupaten',C)}${T(480,715,'Barito Kuala,',C)}
+${T(480,775,'(  . . . . . . . . . . . . . . .. . . . . . . . .  )',B+' '+C)}</svg>`;
+}
+// Nilai turunan (bidang, direktur, NIP) disimpan bersama data agar arsip tidak berubah saat Setup diubah.
+function baca(){
+ const d=Object.fromEntries(new FormData(f)),info=k=>db.opsi.find(o=>o.jenis===k&&o.nama===d[k])?.info??edit?.[{pekerjaan:'bidang',cv:'direktur',pa:'paNip',bendahara:'bendaharaNip'}[k]];
+ Object.assign(d,{bidang:info('pekerjaan'),direktur:info('cv'),paNip:info('pa'),bendaharaNip:info('bendahara')});
+ const x=isDenda(d.keterangan);
+ $('#denda').hidden=!x;E.nilai.required=E.hari.required=x;E.total.readOnly=x;
+ $('#lurut').hidden=d.mode!=='manual';E.urut.required=d.mode==='manual';
+ d.nilai=num(d.nilai);d.hari=num(d.hari);
+ if(x){d.total=Math.round(d.nilai*d.hari/1000);E.total.value=d.total?rp(d.total):''}else d.total=num(d.total);
+ if(d.mode!=='manual')d.urut=edit&&edit.bidang===d.bidang&&edit.tahun===d.tahun?edit.urut:'';
+ return d;
+}
+const tampil=()=>$('#preview').innerHTML=surat(baca());
+function isi(d){
+ edit=d?.id?d:null;f.reset();
+ for(const j in JENIS){const names=db.opsi.filter(o=>o.jenis===j).map(o=>o.nama);
+  if(d?.[j]&&!names.includes(d[j]))names.push(d[j]);
+  E[j].innerHTML='<option value="">Pilih</option>'+names.map(n=>`<option>${esc(n)}</option>`).join('')}
+ for(const k in d||{})if(E[k])E[k].value=['nilai','total'].includes(k)?rp(d[k]):d[k];
+ tampil();
+}
+async function api(path,method='GET',body){
+ const r=await fetch('/api/'+path,{method,headers:{'x-pin':pin},body:body&&JSON.stringify(body)});
+ const j=await r.json().catch(()=>({error:'Server tidak merespons'}));
+ if(!r.ok){if(r.status===401)pin='';say(j.error);throw Error(j.error)}
+ return j;
+}
+const muat=async()=>{db=await api('data');arsip();setup()};
+function buka(p){
+ document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==p);
+ document.querySelectorAll('nav button').forEach(b=>{b.classList.toggle('on',b.dataset.p===p);if(b.dataset.p===p)$('#judul').textContent=b.textContent});
+ $('#csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
+ const rows=[['No. Kontrak','Tanggal','Keterangan','Nama CV','Lokasi','Total'],...tersaring().map(d=>[nomor(d),d.tanggal,d.keterangan,d.cv,d.lokasi,d.total])];
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}));a.download='arsip-sts.csv';a.click()};
+if(innerWidth<860)document.body.classList.add('hide');
+}
+const tersaring=()=>db.sts.filter(d=>[nomor(d),d.cv,d.lokasi,d.keterangan].join(' ').toLowerCase().includes($('#cari').value.toLowerCase()));
+function arsip(){
+ $('tbody').innerHTML=tersaring().map(d=>`<tr><td>${esc(nomor(d))}</td><td>${tgl(d.tanggal)}</td><td>${esc(d.keterangan)}</td><td>${esc(d.cv)}</td><td>${rp(d.total)}</td><td style="white-space:nowrap" data-id="${d.id}"><button>Lihat</button><button>Edit</button><button>Cetak</button><button>Hapus</button></td></tr>`).join('')||'<tr><td colspan="6">Belum ada STS. Buat dari menu Buat STS.</td></tr>';
+}
+function setup(){
+ $('#setup').innerHTML=Object.entries(JENIS).map(([j,[t,i]])=>`<div class="card" style="margin-bottom:12px"><h2>${t}</h2>${[...db.opsi.filter(o=>o.jenis===j),{}].map(o=>`<div class="row" data-j="${j}" data-id="${o.id||''}"><input aria-label="${t}" placeholder="${t} baru" value="${esc(o.nama)}">${i?`<input aria-label="${i}" placeholder="${i}" value="${esc(o.info)}">`:''}<button>${o.id?'Simpan':'Tambah'}</button>${o.id?'<button>Hapus</button>':''}</div>`).join('')}</div>`).join('');
+}
+const minta=()=>pin||=prompt('PIN admin')||'';
+const cetak=d=>{$('#print').innerHTML=surat(d);document.fonts.ready.then(()=>print())};
+$('#menu').onclick=()=>document.body.classList.toggle('hide');
+$('nav').onclick=e=>{const p=e.target.dataset.p;if(p){if(p==='buat')isi();buka(p)}};
+f.oninput=e=>{if(e.target.classList.contains('rp'))e.target.value=num(e.target.value)?rp(num(e.target.value)):'';
+ if(e.target.name==='tanggal'&&!E.tahun.value)E.tahun.value=e.target.value.slice(0,4);tampil()};
+$('#baru').onclick=()=>isi();
+f.onsubmit=async e=>{e.preventDefault();const d=baca(),b=f.querySelector('.pri');
+ if(!d.bidang)return say('Isi kode bidang pekerjaan di Setup');
+ if(d.mode==='manual'&&db.sts.some(s=>s.id!==edit?.id&&nomor(s)===nomor(d))&&!confirm('No. kontrak ini sudah ada di arsip. Tetap simpan?'))return;
+ b.disabled=true;
+ try{const{id}=await api('sts'+(edit?'/'+edit.id:''),edit?'PUT':'POST',d);await muat();isi(db.sts.find(s=>s.id===id));say('STS disimpan')}finally{b.disabled=false}};
+$('#cari').oninput=arsip;
+$('tbody').onclick=async e=>{const a=e.target.textContent,d=db.sts.find(s=>s.id==e.target.parentNode.dataset.id);if(!d||e.target.tagName!=='BUTTON')return;
+ if(a==='Cetak')return cetak(d);
+ if(a==='Hapus'){if(confirm('Hapus STS ini?')&&minta()){await api('sts/'+d.id,'DELETE');await muat()}return}
+ isi(d);buka('buat');f.hidden=a==='Lihat'};
+$('nav').addEventListener('click',()=>f.hidden=false);
+// Tombol cetak di halaman pratinjau
+const tc=document.createElement('button');tc.textContent='Cetak';tc.className='pri';tc.style.marginLeft='auto';
+tc.onclick=()=>edit?cetak(edit):say('Simpan STS sebelum mencetak');$('header').append(tc);
+$('#setup').onclick=async e=>{if(e.target.tagName!=='BUTTON')return;
+ const r=e.target.parentNode,[n,i]=r.querySelectorAll('input'),{j,id}=r.dataset,hapus=e.target.textContent==='Hapus';
+ if(hapus&&!confirm('Hapus pilihan ini?'))return;
+ if(!minta())return;
+ await api('opsi'+(id?'/'+id:''),hapus?'DELETE':id?'PUT':'POST',hapus?undefined:{jenis:j,nama:n.value,info:i?.value});
+ await muat();say(hapus?'Dihapus':'Disimpan')};
+$('#csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
+ const rows=[['No. Kontrak','Tanggal','Keterangan','Nama CV','Lokasi','Total'],...tersaring().map(d=>[nomor(d),d.tanggal,d.keterangan,d.cv,d.lokasi,d.total])];
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}));a.download='arsip-sts.csv';a.click()};
+if(innerWidth<860)document.body.classList.add('hide');
+buka('buat');muat().then(()=>isi());
+</script></body></html>
