@@ -1,4 +1,4 @@
-name = "sts-arsip"
+name = "sts-dpupr"
 main = "src/worker.js"
 compatibility_date = "2026-12-01"
 assets = { directory = "public" }
