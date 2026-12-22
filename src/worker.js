@@ -37,7 +37,7 @@ const tahun = c => String(c.ta || (c.spkTgl || '').slice(0, 4));
 const TABEL = ['CREATE TABLE IF NOT EXISTS bap(id INTEGER PRIMARY KEY, data TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS setelan(id INTEGER PRIMARY KEY, data TEXT NOT NULL)'];
 const TA_AWAL = 2026;
-const buatAkun = 'CREATE TABLE IF NOT EXISTS akun_gaspol(nama TEXT PRIMARY KEY, peran TEXT NOT NULL, garam TEXT NOT NULL, hash TEXT NOT NULL)';
+const buatAkun = 'CREATE TABLE IF NOT EXISTS akun(nama TEXT PRIMARY KEY, peran TEXT NOT NULL, garam TEXT NOT NULL, hash TEXT NOT NULL)';
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const sandi = async (pass, garam) => {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
@@ -45,7 +45,7 @@ const sandi = async (pass, garam) => {
 };
 const cariAkun = async (env, nama) => {
   await env.DB.prepare(buatAkun).run();
-  return env.DB.prepare('SELECT * FROM akun_gaspol WHERE nama=?').bind(nama).first();
+  return env.DB.prepare('SELECT * FROM akun WHERE nama=?').bind(nama).first();
 };
 // Kunci tanda tangan sesi: password bawaan (secret) atau hash akun di database.
 const kunci = async (env, nama) => ['admin', 'petugas'].includes(nama)
@@ -97,7 +97,7 @@ export default {
           const th = r.id === 1 ? TA_AWAL : r.id;
           ta[th] = { ...SETELAN, ...JSON.parse(r.data), ta: th };
         }
-        const daftarAkun = admin ? (await run('SELECT nama,peran FROM akun_gaspol ORDER BY nama').all()).results : [];
+        const daftarAkun = admin ? (await run('SELECT nama,peran FROM akun ORDER BY nama').all()).results : [];
         return json({ admin, user: saya.user, akun: daftarAkun, opsi: opsi.results, sts: sts.results.map(r => ({ ...JSON.parse(r.data), id: r.id, urut: r.urut })),
           bap: bap.results.map(r => ({ ...JSON.parse(r.data), id: r.id })), ta });
       }
@@ -105,7 +105,7 @@ export default {
         if (!admin) return fail('Login admin diperlukan', 401);
         if (m === 'DELETE') {
           if (id === saya.user) return fail('Akun yang sedang dipakai tidak bisa dihapus');
-          await run('DELETE FROM akun_gaspol WHERE nama=?', id).run();
+          await run('DELETE FROM akun WHERE nama=?', id).run();
           return json({});
         }
         const { nama, pass, peran } = await req.json(), n = String(nama || '').trim().toLowerCase();
@@ -114,7 +114,7 @@ export default {
         if (!['admin', 'petugas'].includes(peran)) return fail('Peran tidak valid');
         if (await cariAkun(env, n)) return fail('Username sudah dipakai');
         const garam = crypto.randomUUID();
-        await run('INSERT INTO akun_gaspol(nama,peran,garam,hash) VALUES(?,?,?,?)', n, peran, garam, await sandi(pass, garam)).run();
+        await run('INSERT INTO akun(nama,peran,garam,hash) VALUES(?,?,?,?)', n, peran, garam, await sandi(pass, garam)).run();
         return json({});
       }
       if ((res === 'opsi' || res === 'setelan' || m === 'DELETE') && !admin) return fail('Login admin diperlukan', 401);
