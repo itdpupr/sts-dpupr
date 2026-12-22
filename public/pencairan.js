@@ -102,10 +102,22 @@ function cetakanRingkasan(c,tanggal){
 const P={bap:$('#fb'),kw:$('#fk')};let editBap=null,idKw=null;
 const namaBap=b=>`${periode(b)} — BAP ${b.urut}`;
 const cetakHalaman=(judul,...svg)=>document.fonts.ready.then(()=>{const lama=document.title;document.title=judul.replace(/[^\w -]/g,' ');$('#print').innerHTML=svg.join('');print();document.title=lama});
+// [isian form, jabatan, kunci nama, kunci NIP]
+const TTD=[['pa','Pengguna Anggaran','paNama','paNip'],['pptk','PPTK','pptk','pptkNip'],['bendahara','Bendahara Pengeluaran','bendNama','bendNip']];
+const daftarTtd=()=>db.opsi.filter(o=>o.jenis==='ttd').map(o=>({nama:o.nama,...orang(o)}));
+// Pilihan awal: BAP terakhir di tahun ini, lalu daftar Penandatangan, lalu data tersimpan.
+function penanda(){
+ const akhir=bapTA().sort((a,b)=>b.bulan-a.bulan)[0]?.cfg,list=daftarTtd(),hasil={};
+ for(const[,jab,n,nip]of TTD){const o=list.find(x=>x.jabatan===jab),s=akhir||(o?{[n]:o.nama,[nip]:o.nip}:db.setelan);hasil[n]=s[n];hasil[nip]=s[nip]}
+ return hasil;
+}
 function cfgForm(){
  const F=P.bap.elements,dasar=editBap&&!F.segar.checked?editBap.cfg:db.setelan,cfg={...dasar};
- const pa=db.opsi.find(o=>o.jenis==='pa'&&o.nama===F.pa.value);
- if(pa){cfg.paNama=pa.nama;cfg.paNip=pa.info}
+ const list=daftarTtd();
+ for(const[k,jab,n,nip]of TTD){const nama=F[k].value;if(!nama)continue;
+  const o=list.find(x=>x.nama===nama&&x.jabatan===jab)||list.find(x=>x.nama===nama);
+  const lama=[editBap?.cfg,penanda(),dasar].find(c=>c?.[n]===nama);
+  cfg[n]=nama;cfg[nip]=o?.nip||lama?.[nip]||''}
  return cfg;
 }
 function bacaBap(){
@@ -128,9 +140,12 @@ function tampilBap(){
 const otomatis=()=>{const F=P.bap.elements;F.nilai.value=rp(Math.round(bulanan(cfgForm())*F.jml.value))};
 function isiBap(b){
  editBap=b||null;const F=P.bap.elements;P.bap.reset();
- const names=db.opsi.filter(o=>o.jenis==='pa').map(o=>o.nama),pa=b?.cfg.paNama||db.setelan.paNama;
- if(!names.includes(pa))names.push(pa);
- F.pa.innerHTML=names.map(n=>`<option>${esc(n)}</option>`).join('');F.pa.value=pa;
+ const list=daftarTtd(),awal=b?b.cfg:penanda();
+ for(const[k,jab,n]of TTD){
+  // Jabatan yang sesuai tampil paling atas.
+  const names=[...new Set([...list].sort((x,y)=>(y.jabatan===jab)-(x.jabatan===jab)).map(x=>x.nama))];
+  if(awal[n]&&!names.includes(awal[n]))names.unshift(awal[n]);
+  F[k].innerHTML=names.map(x=>`<option>${esc(x)}</option>`).join('');F[k].value=awal[n]||names[0]||''}
  $('#segar').hidden=!b;
  if(b){for(const k of['urut','tanggal','bulan','jml'])F[k].value=b[k];for(const k of['nilai','retensi','uangMuka'])F[k].value=rp(b[k])}
  else{const akhir=Math.max(0,...bapTA().map(x=>x.bulan+x.jml-1));F.bulan.value=Math.min(akhir+1,12);otomatis()}
@@ -156,7 +171,7 @@ function bacaKw(){
 }
 const tampilKw=()=>{const b=bacaKw();$('#pvkw').innerHTML=b?cetakanKwitansi(b):''};
 const tglRingkasan=()=>$('#trk').value;
-function tampilRingkasan(){$('#pvrk').innerHTML=cetakanRingkasan(db.setelan,tglRingkasan())}
+function tampilRingkasan(){$('#pvrk').innerHTML=cetakanRingkasan({...db.setelan,...penanda()},tglRingkasan())}
 function bukaPencairan(p){
  if(p==='daftar')daftarBap();
  if(p==='bap')isiBap();
@@ -187,7 +202,7 @@ P.kw.onsubmit=async e=>{e.preventDefault();const b=bacaKw();if(!b)return say('Bu
 $('#kwCetak').onclick=()=>{const b=bacaKw();b?cetakHalaman('Kwitansi '+periode(b),cetakanKwitansi(b)):say('Buat BAP dulu')};
 $('#kwPaket').onclick=()=>{const b=bacaKw();b?cetakHalaman('Pencairan '+periode(b),cetakanBap(b),cetakanKwitansi(b),cetakanRingkasan(b.cfg,b.tanggal)):say('Buat BAP dulu')};
 $('#trk').oninput=tampilRingkasan;
-$('#rkCetak').onclick=()=>cetakHalaman('Ringkasan Kontrak',cetakanRingkasan(db.setelan,tglRingkasan()));
+$('#rkCetak').onclick=()=>cetakHalaman('Ringkasan Kontrak',cetakanRingkasan({...db.setelan,...penanda()},tglRingkasan()));
 document.querySelectorAll('.pv').forEach(p=>p.onclick=()=>p.classList.toggle('besar'));
 
 /* --- tab Pengaturan > Pencairan --- */
@@ -195,7 +210,6 @@ const SET=[
  ['Kontrak',[['dpa','Nomor DPA/DPPA'],['dpaTgl','Tanggal DPA/DPPA','date'],['spk','Nomor SPK/Kontrak'],['spkTgl','Tanggal SPK/Kontrak','date'],['kode','Kode kegiatan / rekening belanja'],['uraian','Uraian pekerjaan'],['jangka','Jangka waktu pelaksanaan'],['bulanKontrak','Jumlah bulan kontrak','number'],['orang','Jumlah personel','number']]],
  ['Anggaran dan pembayaran',[['total','Total anggaran kontrak (Rp)','rp'],['ppn','PPN DAU (Rp)','rp'],['sumber','Sumber dana (BAP)'],['sumberPanjang','Sumber dana (Ringkasan)'],['cara','Cara pembayaran']]],
  ['Penyedia (Pihak Kedua)',[['perusahaan','Nama Perusahaan'],['direktur','Nama Direktur'],['alamat','Alamat'],['npwp','NPWP'],['bank','Bank / nomor rekening']]],
- ['Penandatangan',[['paNama','Pengguna Anggaran','pa'],['pptk','PPTK','pptk'],['bendNama','Bendahara Pengeluaran','bendahara']]],
  ['Penomoran dan cetakan',[['formatBap','Format nomor BAP ({no} dan {tahun})'],['rangkap','Rangkap BAP'],['kantor','Alamat kantor Dinas']]]];
 // Kebersihan punya data kontrak sendiri; awalnya kosong kecuali isian umum Dinas.
 const UMUM=['paNama','paNip','pptk','pptkNip','bendNama','bendNip','kantor','rangkap','formatBap'];

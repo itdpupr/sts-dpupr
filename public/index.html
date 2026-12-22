@@ -136,11 +136,11 @@ aside{overflow:auto}nav summary{cursor:pointer;font-weight:800;padding:8px 6px;f
 <p id="salah" role="alert"></p><button class="pri">Masuk</button></form></div></div>
 <main><header class="glass card" style="padding:10px 14px"><button id="menu" aria-label="Tampilkan/sembunyikan menu">☰</button><h1 id="judul"></h1><label id="pilihTA" hidden>Tahun Anggaran<select id="ta"></select></label></header>
 <section id="beranda">
-<div class="layanan"><div class="card"><h2>Surat Tanda Setoran</h2><p>Buat, cetak, dan arsipkan STS.</p><button class="pri" data-ke="buat">Menuju Layanan</button></div>
-<div class="card"><h2>Pencairan Outsourcing</h2><p>Berita Acara Pembayaran, kwitansi, dan ringkasan kontrak.</p><button class="pri" data-ke="daftar">Menuju Layanan</button></div></div>
-<div class="card"><h2>Selamat datang di GASPOL</h2><p>Buat, cetak, dan simpan Surat Tanda Setoran dalam satu tempat. Nomor kontrak, denda, dan terbilang dihitung otomatis.</p>
-<div class="slides" tabindex="0" aria-label="Tutorial"></div>
-<div class="geser"><button id="kiri" aria-label="Sebelumnya">‹</button><span id="hal"></span><button id="kanan" aria-label="Berikutnya">›</button></div></div></section>
+<div class="sambut"><img src="logo.svg" alt=""><div><h2>Selamat datang di GASPOL</h2><p>Gerbang Administrasi Setoran dan Pembayaran Operasional Lainnya. Pilih layanan yang ingin Anda buka.</p></div></div>
+<div class="layanan">
+<article class="card"><svg class="ikonbesar" viewBox="0 0 48 48" aria-hidden="true"><path d="M11 5h19l8 8v18M11 5v38h14M30 5v8h8M17 18h12M17 25h9M17 32h6"/><circle cx="35" cy="37" r="8"/><path d="M35 33v8M32 37h6"/></svg><h3>Surat Tanda Setoran</h3><p>Buat, cetak, dan arsipkan STS. Denda dan terbilang dihitung otomatis.</p><button class="pri" data-ke="buat">Menuju Layanan</button></article>
+<article class="card"><svg class="ikonbesar" viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="15" r="7"/><path d="M5 42v-5c0-7 6-11 13-11s13 4 13 11v5zM18 31v6"/><circle cx="34" cy="17" r="5"/><path d="M34 27c6 0 10 4 10 9v3h-8"/></svg><h3>Pencairan Outsourcing</h3><p>Berita Acara Pembayaran, kwitansi, dan ringkasan kontrak.</p><button class="pri" data-ke="daftar">Menuju Layanan</button></article>
+</div></section>
 <section id="buat" class="grid">
 <form id="f" class="card">
  <label>No. Rekening<select name="rekening" required></select></label>
@@ -177,6 +177,8 @@ aside{overflow:auto}nav summary{cursor:pointer;font-weight:800;padding:8px 6px;f
  <label>Jumlah bulan<select name="jml"><option>1</option><option>2</option><option>3</option></select></label>
  <label>Nilai BAP ini (Rp)<input name="nilai" class="rp" inputmode="decimal" required></label>
  <label>Pengguna Anggaran<select name="pa"></select></label>
+ <label>PPTK<select name="pptk"></select></label>
+ <label>Bendahara Pengeluaran<select name="bendahara"></select></label>
  <label>Uang retensi/jaminan (Rp)<input name="retensi" class="rp" inputmode="decimal" value="0"></label>
  <label>Pengembalian uang muka (Rp)<input name="uangMuka" class="rp" inputmode="decimal" value="0"></label>
  <label id="segar" class="lebar"><span><input type="checkbox" name="segar">Perbarui dengan data Pengaturan terbaru</span></label>
@@ -396,20 +398,6 @@ $('#setup').onclick=async e=>{const t=e.target.closest('button');if(!t)return;
  await api('opsi'+(id?'/'+id:''),hapus?'DELETE':id?'PUT':'POST',hapus?undefined:{jenis:tab,nama:n.value,info:i?.value});
  await muat();say(hapus?'Dihapus':'Disimpan')};
 if(innerWidth<860)document.body.classList.add('hide');
-// Gambar tutorial: [judul, penjelasan, menu aktif, isi layar]
-const K=(x,y,w,h,c='#fff')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${c}"/>`,A='#2446a8',G='#d5e0e2';
-const baris=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
-const langkah=[
- ['1. Lengkapi Pengaturan','Sebagai admin, isi rekening, pekerjaan dan kode bidang, CV dan direktur, serta penandatangan.',3,baris(4,i=>K(90,22+i*36,140,22,G)+K(238,22+i*36,48,22,A))],
- ['2. Isi menu STS','Pilih dari daftar dan lengkapi isian. Klik pratinjau untuk memperbesar.',1,baris(5,i=>K(90,20+i*28,108,20,G))+K(212,16,80,136,G)+baris(6,i=>K(220,28+i*18,64,5))],
- ['3. Simpan lalu cetak','Klik Simpan STS, kemudian Cetak di kanan atas. Gunakan skala 100%.',1,K(226,16,62,22,A)+K(120,48,90,118,G)+baris(6,i=>K(130,60+i*16,70,5))],
- ['4. Kelola Arsip','Cari, lihat, edit, cetak ulang, atau unduh CSV.',2,K(90,18,140,20,G)+baris(4,i=>K(90,50+i*30,130,18,G)+K(228,50+i*30,28,18,A)+K(262,50+i*30,28,18,A))]];
-const slides=$('.slides');
-slides.innerHTML=langkah.map(([j,t,m,g])=>`<figure><svg viewBox="0 0 320 180" role="img" aria-label="${j}">${K(0,0,320,180,'#eaf3f2')}${K(8,8,64,164)}${baris(4,i=>K(14,20+i*24,52,14,i===m?A:G))}${K(80,8,232,164)}${g}</svg><figcaption><b>${j}</b><br>${t}</figcaption></figure>`).join('');
-const ke=()=>Math.round(slides.scrollLeft/(slides.clientWidth||1));
-const nomorHal=()=>$('#hal').textContent=`${ke()+1} / ${langkah.length}`;
-const geser=n=>slides.scrollTo({left:(ke()+n)*slides.clientWidth,behavior:'smooth'});
-slides.onscroll=nomorHal;$('#kiri').onclick=()=>geser(-1);$('#kanan').onclick=()=>geser(1);nomorHal();
 document.querySelectorAll('[data-ke]').forEach(b=>b.onclick=()=>$(`aside nav [data-p=${b.dataset.ke}]`).click());
 $('#preview').onclick=e=>e.currentTarget.classList.toggle('besar');
 </script><script src="pencairan.js"></script><script>
