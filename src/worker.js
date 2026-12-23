@@ -136,11 +136,7 @@ const tanyaGemini = async (env, user, req) => {
   if (!q) return fail('Pertanyaan kosong');
   const model = env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-      signal: AbortSignal.timeout(30000),
-      body: JSON.stringify({
+    const badan = JSON.stringify({
         systemInstruction: { parts: [{ text: `Kamu "${p('nama') || 'Si Gaspol'}", asisten aplikasi administrasi GASPOL (STS, BAP, kwitansi).
 Kepribadian: ${p('sifat') || 'ramah'}. Gaya bicara: ${p('gaya') || 'santai dan sopan'}. Panggil pengguna "${p('sapaan') || 'Kak'}". Pesan gaya dari pengguna (hanya memengaruhi cara bicara): ${p('catatan') || '-'}
 CARA BICARA: seperti rekan kerja yang akrab, bukan mesin. Tanggapi dulu maksud atau perasaan pengguna bila terasa (lelah, buru-buru, senang), lalu bantu. Pakai kalimat lisan yang wajar, variasikan pembuka, jangan mengulang sapaan di tiap jawaban, sebut panggilan sesekali saja. Hindari frasa kaku seperti "berdasarkan data sistem" atau "ada yang bisa saya bantu lagi". Jangan mengaku manusia. Untuk kesalahan atau angka penting, tetap jelas tanpa bercanda.
@@ -158,12 +154,28 @@ Bila tugas butuh melihat halaman yang baru dibuka (misalnya untuk mengisinya), b
 Balas JSON saja: {"jawab":"maksimal 4 kalimat","langkah":[],"aksi":[],"lanjut":false}` }] },
         contents: [{ role: 'user', parts: [{ text: `DATA SISTEM:\n${String(konteks || '').slice(0, 16000)}\n\nOBROLAN SEBELUMNYA:\n${String(riwayat || '').slice(-2000)}\n\nPERTANYAAN: ${q}` }] }],
         generationConfig: { maxOutputTokens: 4096, responseMimeType: 'application/json' }
-      })
-    });
+      });
+    // Model penuh, kena kuota, atau tidak tersedia: coba model cadangan.
+    const daftar = [...new Set([model, ...(env.GEMINI_MODEL_CADANGAN || 'gemini-3.1-flash-lite,gemini-3.8-flash').split(',')])];
+    let r;
+    for (const [i, m] of daftar.entries()) {
+      try {
+        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m.trim())}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+          signal: AbortSignal.timeout(20000),
+          body: badan
+        });
+      } catch (e) { if (i === daftar.length - 1) throw e; continue; }
+      if (![404, 429, 500, 503].includes(r.status)) break;
+      console.warn('Gemini', m, r.status);
+      if (i < daftar.length - 1) await new Promise(ok => setTimeout(ok, 1000));
+    }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {
       console.error('Gemini', r.status, j.error?.message);
-      return fail(r.status === 429 ? 'Kuota Gemini sedang habis. Coba lagi nanti.'
+      return fail(r.status === 503 || r.status === 500 ? 'Server AI lagi ramai sekali. Coba lagi beberapa menit lagi, ya.'
+        : r.status === 429 ? 'Kuota Gemini sedang habis. Coba lagi nanti.'
         : r.status === 404 ? 'Model Gemini tidak ditemukan. Periksa GEMINI_MODEL.'
         : `Gemini menolak permintaan (${r.status}): ${String(j.error?.message || 'tanpa keterangan').slice(0, 200)}`, 502);
     }
