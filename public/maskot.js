@@ -41,6 +41,7 @@ document.body.insertAdjacentHTML('beforeend',`
   <label>Cara bicara<select name="gaya"><option>santai dan sopan</option><option>formal dan baku</option><option>gaul</option><option>singkat, langsung ke inti</option></select></label>
   <label>Panggil saya<input name="sapaan" maxlength="20" placeholder="Kak"></label>
   <label>Pesan gaya tambahan<input name="catatan" maxlength="200" placeholder="mis. selipkan pantun"></label>
+  <label>Bacakan jawaban<select name="suara"><option value="tidak">tidak</option><option value="ya">ya</option></select></label>
   <button class="pri">Simpan</button>
  </form>
  <ul id="mk-daftar"></ul>
@@ -157,14 +158,23 @@ function letakkanBalon(p,el){
 }
 
 /* --- kepribadian, data, dan tindakan AI --- */
-const persona=()=>ambil('persona',{});
+let profilAI={};
+const persona=()=>profilAI;
+async function muatPersona(u){
+ profilAI=ambil('persona',{}); // cadangan: pengaturan lama di browser
+ try{const r=await fetch('/api/persona');const j=await r.json();if(r.ok&&j.persona&&db.user===u)profilAI=j.persona}catch{}
+}
+const salam=()=>{const j=new Date().getHours();return j<11?'Pagi':j<15?'Siang':j<18?'Sore':'Malam'};
+const acak=a=>a[Math.floor(Math.random()*a.length)];
 const namaBot=()=>persona().nama||'Si Gaspol';
 function dataSistem(){
- const{ringkas,L}=keadaan(),D=[...ringkas,...L.map(x=>'Perlu dikerjakan: '+x.teks),'Halaman terbuka: '+($m('aside nav button.on')?.textContent||'-')];
+ const{ringkas,L}=keadaan(),D=[`Nama pengguna: ${db.nama||db.user}. Waktu: ${salam().toLowerCase()} hari.`,...ringkas,...L.map(x=>'Perlu dikerjakan: '+x.teks),'Halaman terbuka: '+($m('aside nav button.on')?.textContent||'-')];
  if(bolehMenu('arsip'))D.push('STS terbaru:',...db.sts.slice(0,25).map(d=>`${nomor(d)} | ${d.tanggal} | ${d.cv} | ${d.pekerjaan} | Rp ${rp(d.total)}`));
  for(const b of(db.bapSemua||db.bap||[]).filter(b=>bolehMenu(((b.jk||'satpam')==='satpam'?'':'k_')+'daftar')).slice(0,30))D.push(`BAP ${b.jk||'satpam'} ${b.urut}: ${b.tanggal}, mulai bulan ${b.bulan}, ${b.jml} bulan, Rp ${rp(b.nilai)}`);
  D.push('PANDUAN:',...langkahPanduan().map(l=>`${l[1]}: ${l[2]}`));
- for(const id of['f','fb']){const f=$m('#'+id);if(!f)continue;D.push(`ISIAN form ${id}:`,...[...f.elements].filter(e=>e.name&&e.type!=='hidden').map(e=>`${e.name} (${e.closest('label')?.firstChild?.textContent.trim()||''})${e.options?' pilihan: '+[...e.options].slice(0,15).map(o=>o.value).join(';'):''} = ${e.value}`))}
+ D.push('LAPORAN (sudah dihitung):',...laporan().slice(1).map(r=>r.join(' | ')));
+ // Isian diletakkan di depan agar tidak terpotong.
+ for(const[id,f]of formAI())D.unshift(`ISIAN form ${id}:`,...isianAI(f).map(([k,e])=>`${k} (${e.closest('label')?.firstChild?.textContent.trim()||e.placeholder||''})${e.options?' pilihan: '+[...e.options].slice(0,15).map(o=>o.value).join(';'):''} = ${e.value}`));
  return D.join('\n');
 }
 // Hanya tindakan dalam daftar ini yang dijalankan; menyimpan tetap lewat tombol pengguna.
@@ -177,14 +187,34 @@ function jalankan(a,o){
   if(a.menu==='setup'){const b=$m(nav('setup'));if(!b||!bolehMenu('setup'))return false;b.click();if(/^(ttd|cv|satpam|kebersihan)$/.test(a.tab)&&bolehMenu('s_'+a.tab)){tab=a.tab;setup()}return true}
   if(!/^(beranda|buat|arsip|daftar|bap|kw)$/.test(a.menu))return false;
   const per=['daftar','bap','kw'].includes(a.menu);return bolehMenu((per?p:'')+a.menu)&&keMenu(a.menu,per?jk:undefined)}
+ if(a.t==='laporan'){unduhLaporan();return true}
  if(a.t==='isi'){
-  const f=['f','fb'].includes(a.form)&&$m('#'+a.form);if(!f||!f.getClientRects().length)return false;
-  let n=0;for(const[k,v]of Object.entries(a.isian||{})){const e=f.elements.namedItem(k);if(!e?.tagName||e.type==='hidden'||e.readOnly||e.disabled)continue;
-   if(e.type==='checkbox')e.checked=!!v&&v!=='false';else e.value=e.classList.contains('rp')&&!isNaN(v)?rp(Number(v)):v;
+  const f=formAI().find(([k])=>k===a.form)?.[1];if(!f)return false;
+  const F=new Map(isianAI(f));let n=0;
+  for(const[k,v]of Object.entries(a.isian||{})){const e=F.get(k);if(!e||e.readOnly||e.disabled)continue;
+   if(e.type==='checkbox'||e.type==='radio')e.checked=!!v&&v!=='false';else e.value=e.classList.contains('rp')&&!isNaN(v)?rp(Number(v)):v;
    for(const t of['input','change'])e.dispatchEvent(new Event(t,{bubbles:true}));n++}
-  if(n)o.simpan=a.form;return n>0}
+  if(n)o.simpan=f;return n>0}
  return false;
 }
+
+// Formulir yang boleh diisi AI: tanpa akun dan kata sandi.
+const formAI=()=>[...document.querySelectorAll('#f,#fb,#fk,#setup form')].filter(f=>f.getClientRects().length&&!f.matches('#fa,.profil')&&!f.querySelector('[type=password]')).map((f,i)=>[f.id||'s'+i,f]);
+const isianAI=f=>[...f.elements].map((e,i)=>[e.name||e.id||'#'+i,e]).filter(([,e])=>/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)&&!/^(hidden|password|file|submit|button)$/.test(e.type));
+// Angka laporan dihitung di sini, bukan oleh AI.
+function laporan(){
+ const th=String(taAktif),R=[['Jenis','Tahun','Bulan','Nilai (Rp)']];
+ const isi=(nama,a)=>{a.forEach((v,i)=>v&&R.push([nama,th,BLN[i],Math.round(v)]));R.push([nama,th,'TOTAL',Math.round(a.reduce((x,y)=>x+y,0))])};
+ for(const[jk,p,,,nama]of LAYANAN){if(!bolehMenu(p+'daftar'))continue;const a=Array(12).fill(0);
+  for(const b of(db.bapSemua||db.bap||[]))if((b.jk||'satpam')===jk&&tahunKontrak(b.cfg)===th)for(let i=0;i<b.jml;i++)a[b.bulan-1+i]+=b.nilai/b.jml;isi('BAP '+nama,a)}
+ if(bolehMenu('arsip')){const a=Array(12).fill(0);for(const d of db.sts)if(String(d.tahun)===th){const m=new Date(d.tanggal).getMonth();if(m>=0)a[m]+=Number(d.total)||0}isi('STS',a)}
+ return R;
+}
+function unduhLaporan(){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+laporan().map(r=>r.join(';')).join('\n')],{type:'text/csv'}));
+ a.download=`laporan-gaspol-${taAktif}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+const bacakan=t=>{if(persona().suara!=='ya'||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='id-ID';speechSynthesis.speak(u)};
 
 /* --- balon bicara --- */
 let obrolan=[];
@@ -194,7 +224,7 @@ function gelembung(siapa,teks){const d=document.createElement('div');d.className
 function bukaChat(){
  if(kini?.diam)return tutup();
  if(obrolan.length)tampilObrolan(sibuk?'pikir':'senang');
- else ucap({mood:'senang',teks:`Halo, ${persona().sapaan||'Kak'}! Saya ${namaBot()}. Mau tanya atau minta dikerjakan apa?`,diam:true});
+ else ucap({mood:'senang',teks:`${salam()}, ${persona().sapaan||'Kak'}! ${namaBot()} di sini. ${acak(['Lagi ngerjain apa?','Ada yang mau dibereskan bareng?','Cerita aja, mau dibantu apa?'])}`,diam:true});
  $m('#mk-tanya input').focus();
 }
 function ucap(pesan,daftar=[]){
@@ -214,7 +244,7 @@ function ucap(pesan,daftar=[]){
  // Petunjuk singkat (tanpa tombol) menutup sendiri
  if(!pesan.id&&!pesan.aksi&&pesan.sasar)setTimeout(()=>{if(kini===pesan)tutup()},8000);
 }
-function tutup(){balon.hidden=true;sasar=null;kini=null;letakkan()}
+function tutup(){window.speechSynthesis?.cancel();balon.hidden=true;sasar=null;kini=null;letakkan()}
 function nanti(id){
  simpan('tunda',{...ambil('tunda',{}),[id]:Date.now()+TUNDA});
  $m('#mk-aksi').replaceChildren();$m('#mk-daftar').replaceChildren();$m('#mk-tanya').hidden=true;
@@ -240,10 +270,18 @@ badan.addEventListener('pointercancel',()=>{tarik=null;mk.classList.remove('dita
 badan.onclick=()=>{if(digeser){digeser=false;return}balon.hidden?panel():tutup()};
 $m('#mk-tutup').onclick=tutup;
 $m('#mk-chat').onclick=bukaChat;
+const Dengar=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(Dengar){const f=$m('#mk-tanya'),m=tombol('🎤',()=>{const r=new Dengar();r.lang='id-ID';
+  r.onresult=e=>{f.elements.tanya.value=e.results[0][0].transcript;f.requestSubmit()};r.onend=()=>m.classList.remove('rekam');
+  r.onerror=()=>f.elements.tanya.placeholder='Mikrofon tidak bisa dipakai';speechSynthesis?.cancel();m.classList.add('rekam');r.start()});
+ m.id='mk-mik';m.setAttribute('aria-label','Bicara');f.lastElementChild.before(m)}
 const fp=$m('#mk-persona');
 $m('#mk-atur').onclick=()=>{const buka=fp.hidden;fp.hidden=!buka;$m('#mk-teks').hidden=$m('#mk-tanya').hidden=buka;
  if(buka)for(const[k,v]of Object.entries(persona()))if(fp.elements[k])fp.elements[k].value=v;letakkan()};
-fp.onsubmit=e=>{e.preventDefault();simpan('persona',Object.fromEntries(new FormData(fp)));ucap({mood:'senang',teks:`Siap! Sekarang saya ${namaBot()} dengan gaya baru.`,diam:true})};
+fp.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(fp));
+ const ok=await fetch('/api/persona',{method:'PUT',body:JSON.stringify(d)}).then(r=>r.ok,()=>false);
+ if(ok){profilAI=d;simpan('persona',d)}
+ ucap({mood:ok?'senang':'sedih',teks:ok?`Sip, tersimpan di akunmu. Mulai sekarang panggil saya ${namaBot()}, ya.`:'Waduh, pengaturannya belum tersimpan. Coba lagi, ya.',diam:true})};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')tutup()});
 // Mata mengikuti kursor
 let rafMata=0;
@@ -256,24 +294,31 @@ document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest('aside na
 
 // Chat: enam tanya-jawab terakhir (hanya di memori, hilang saat halaman dimuat ulang)
 function tampilObrolan(mood){const f=obrolan.at(-1)?.simpan;
- ucap({mood,obrolan:true,diam:true,aksi:f&&['Simpan sekarang',()=>$m('#'+f).requestSubmit()]});$m('#mk-tanya input').focus()}
+ ucap({mood,obrolan:true,diam:true,aksi:f&&f.isConnected&&[f.id==='fk'?'Cetak sekarang':'Simpan sekarang',()=>(f.querySelector('button.pri')||f.querySelector('button:not([type=button])'))?.click()]});$m('#mk-tanya input').focus()}
 $m('#mk-tanya').onsubmit=async e=>{e.preventDefault();
  const input=e.target.elements.tanya,q=input.value.trim();if(!q||sibuk)return;
  input.value='';const o={q,a:'…'};obrolan.push(o);
  if(!db.ai){o.a='Chat AI belum aktif. Admin perlu memasang GEMINI_API_KEY di Cloudflare (lihat README). Pengingat saya tetap jalan.';return tampilObrolan('sedih')}
  sibuk=true;const riwayat=obrolan.slice(-5,-1).map(x=>`Pengguna: ${x.q}\nAsisten: ${x.a}`).join('\n');tampilObrolan('pikir');
- const giliran=kini;let mood='senang';
+ let giliran=kini,mood='senang',sudahJalan=[];const teks=[];
  try{
-  const r=await fetch('/api/asisten',{method:'POST',body:JSON.stringify({tanya:q,konteks:dataSistem(),riwayat,persona:persona()})});
-  const j=await r.json().catch(()=>({error:'Server tidak merespons'}));
-  o.a=r.ok?j.jawab:j.error;if(!r.ok)mood='sedih';
-  if(r.ok){
-   if(Array.isArray(j.langkah)&&j.langkah.length)o.a+='\n\n'+j.langkah.map((x,i)=>`${i+1}. ${x}`).join('\n');
-   // Balon yang sudah ditutup berarti pengguna sibuk: jangan menggerakkan halaman.
-   if(kini===giliran)for(const a of(Array.isArray(j.aksi)?j.aksi:[]).slice(0,5))if(!jalankan(a,o)){o.a+='\n\n(Ada langkah yang tidak bisa saya jalankan: cek hak akses atau halamannya.)';break}
+  // Tugas bertahap: paling banyak 4 putaran; berhenti bila balon ditutup atau menunggu Simpan.
+  for(let n=0;n<4;n++){
+   const r=await fetch('/api/asisten',{method:'POST',body:JSON.stringify({tanya:q,konteks:dataSistem(),riwayat:riwayat+(sudahJalan.length?`\nSUDAH DIJALANKAN untuk pertanyaan ini (jangan diulang): ${JSON.stringify(sudahJalan)}`:''),persona:persona()})});
+   const j=await r.json().catch(()=>({error:'Server tidak merespons'}));
+   if(!r.ok){teks.push(j.error);mood='sedih';break}
+   teks.push(j.jawab,...(Array.isArray(j.langkah)?j.langkah.map((x,i)=>`${i+1}. ${x}`):[]));
+   const A=Array.isArray(j.aksi)?j.aksi.slice(0,5):[];
+   if(kini!==giliran||!A.length)break;
+   if(!A.every(a=>jalankan(a,o))){teks.push('(Ada langkah yang tidak bisa saya jalankan: cek hak akses atau halamannya.)');break}
+   sudahJalan.push(...A);
+   if(!j.lanjut||o.simpan||kini!==giliran||n===3)break;
+   o.a=teks.join('\n')+'\n…';tampilObrolan('pikir');giliran=kini;
+   await new Promise(ok=>setTimeout(ok,4500));if(kini!==giliran)break;
   }
- }catch{o.a='Koneksi bermasalah. Coba lagi, ya.';mood='sedih'}
+ }catch(err){console.error(err);teks.push('Koneksi atau langkah bermasalah. Coba lagi, ya.');mood='sedih'}
  finally{sibuk=false}
+ o.a=teks.join('\n');bacakan(o.a);
  if(kini===giliran)tampilObrolan(mood)};
 
 /* --- tab panah di tepi kanan untuk memunculkan maskot --- */
@@ -286,7 +331,7 @@ let user=null,sudah='',mulai=0;
 function periksa(){
  const siap=!document.body.classList.contains('luar')&&typeof db!=='undefined'&&db?.menu&&db.user&&taAktif;
  if(!siap){mk.hidden=balon.hidden=buka.hidden=true;sorotSasaran(null);user=null;sudah='';return}
- if(user!==db.user){user=db.user;obrolan=[];rumah=ambil('rumah',null);mulai=Date.now();sudah='';tutup()}
+ if(user!==db.user){user=db.user;obrolan=[];fp.reset();muatPersona(user);rumah=ambil('rumah',null);mulai=Date.now();sudah='';tutup()}
  const mati=ambil('mati',false);buka.hidden=!mati||!!($m('#sorot')||$m('.besar'));
  // Menyingkir selama panduan atau pratinjau diperbesar
  if(mati||$m('#sorot')||$m('.besar')){mk.hidden=balon.hidden=true;sorotSasaran(null);mulai=Date.now();return}

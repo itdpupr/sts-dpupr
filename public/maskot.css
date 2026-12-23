@@ -64,3 +64,4 @@ body:not(.luar) main{padding-bottom:120px}
 #mk-atur{position:absolute;top:6px;right:40px;width:30px;height:30px;min-height:30px;padding:0;border:0;font-size:17px}
 #mk-persona{display:grid;gap:8px;margin-top:28px;font-size:13px}#mk-persona label{display:grid;gap:3px}
 #mk-atur[hidden],#mk-persona[hidden],#mk-teks[hidden]{display:none!important}
+#mk-mik{padding:0 10px}#mk-mik.rekam{background:#c0392b;color:#fff}
