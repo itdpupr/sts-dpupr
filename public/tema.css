@@ -63,3 +63,6 @@ img.segel{width:min(220px,55%)}
  #bap>.dua,#kw,#ringkasan{grid-template-columns:minmax(440px,36%) minmax(0,1fr)}
  #pvbap:not(.besar),#pvkw:not(.besar),#pvrk:not(.besar){max-width:none}
 }
+/* Beranda selebar header; tiga kartu layanan sejajar */
+#beranda{max-width:none!important;width:100%;margin:0!important;box-sizing:border-box}
+@media(min-width:900px){#beranda .layanan{grid-template-columns:repeat(3,minmax(0,1fr))}}
