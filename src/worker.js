@@ -51,6 +51,16 @@ INSERT INTO opsi(jenis,nama) SELECT 'jabatan',nama FROM d WHERE NOT EXISTS(SELEC
   'CREATE TABLE IF NOT EXISTS bap(id INTEGER PRIMARY KEY, data TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS setelan(id INTEGER PRIMARY KEY, data TEXT NOT NULL)'];
 const TA_AWAL = 2026;
+const MENU = ['buat', 'arsip', 'daftar', 'bap', 'kw', 'ringkasan', 'k_daftar', 'k_bap', 'k_kw', 'k_ringkasan', 'setup'];
+const awalan = x => x?.jk === 'bersih' ? 'k_' : '';
+const buatProfil = 'CREATE TABLE IF NOT EXISTS profil(user TEXT PRIMARY KEY, nama TEXT, menu TEXT)';
+const simpanProfil = 'INSERT INTO profil(user,nama,menu) VALUES(?1,?2,?3) ON CONFLICT(user) DO UPDATE SET nama=?2, menu=?3';
+// Akun "admin" bawaan selalu penuh agar tidak terkunci; Pengaturan hanya untuk peran admin.
+const izinMenu = (user, peran, menu) => {
+  const boleh = MENU.filter(k => peran === 'admin' || k !== 'setup');
+  return user === 'admin' || !menu ? boleh : boleh.filter(k => JSON.parse(menu).includes(k));
+};
+const teksMenu = m => JSON.stringify(MENU.filter(k => Array.isArray(m) && m.includes(k)));
 const buatAkun = 'CREATE TABLE IF NOT EXISTS akun(nama TEXT PRIMARY KEY, peran TEXT NOT NULL, garam TEXT NOT NULL, hash TEXT NOT NULL)';
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const sandi = async (pass, garam) => {
@@ -102,6 +112,9 @@ export default {
       }
       if (res === 'logout' && m === 'POST') return Response.json({}, { headers: kuki('', 0) });
       if (!saya) return fail('Silakan login', 401);
+      await run(buatProfil).run();
+      const profil = await run('SELECT nama,menu FROM profil WHERE user=?', saya.user).first();
+      const izin = izinMenu(saya.user, saya.peran, profil?.menu), boleh = (...k) => k.some(x => izin.includes(x));
       if (m === 'GET') {
         await db.batch([...TABEL, buatAkun].map(q => run(q)));
         const [opsi, sts, bap, setelan] = await db.batch([run('SELECT * FROM opsi ORDER BY nama'), run('SELECT * FROM sts ORDER BY id DESC'),
@@ -113,29 +126,53 @@ export default {
           const th = r.id === 1 ? TA_AWAL : r.id;
           ta[th] = { ...SETELAN, ...JSON.parse(r.data), ta: th };
         }
-        const daftarAkun = admin ? (await run('SELECT nama,peran FROM akun ORDER BY nama').all()).results : [];
-        return json({ admin, user: saya.user, akun: daftarAkun, opsi: opsi.results, sts: sts.results.map(r => ({ ...JSON.parse(r.data), id: r.id, urut: r.urut })),
-          bap: bap.results.map(r => ({ ...JSON.parse(r.data), id: r.id })), ta, taK });
+        let daftarAkun = [];
+        if (admin && boleh('setup')) {
+          const tambahan = (await run('SELECT nama,peran FROM akun ORDER BY nama').all()).results;
+          const semua = [{ nama: 'admin', peran: 'admin' }, ...(env.USER_PASSWORD ? [{ nama: 'petugas', peran: 'petugas' }] : []), ...tambahan];
+          const p = Object.fromEntries((await run('SELECT * FROM profil').all()).results.map(r => [r.user, r]));
+          daftarAkun = semua.map(a => ({ user: a.nama, peran: a.peran, nama: p[a.nama]?.nama || '', menu: izinMenu(a.nama, a.peran, p[a.nama]?.menu) }));
+        }
+        return json({ admin, user: saya.user, nama: profil?.nama || saya.user, menu: izin, akun: daftarAkun, opsi: opsi.results, sts: (boleh('buat', 'arsip') ? sts.results : []).map(r => ({ ...JSON.parse(r.data), id: r.id, urut: r.urut })),
+          bap: bap.results.map(r => ({ ...JSON.parse(r.data), id: r.id })).filter(x => boleh(...['daftar', 'bap', 'kw', 'ringkasan'].map(k => awalan(x) + k))), ta, taK });
+      }
+      // Hak akses menu diperiksa juga di server, bukan hanya disembunyikan di layar.
+      const perlu = { sts: m === 'DELETE' ? ['arsip'] : ['buat'], bap: m === 'DELETE' ? ['daftar', 'k_daftar'] : ['bap', 'k_bap'], opsi: ['setup'], setelan: ['setup'], akun: ['setup'], profil: ['setup'] }[res];
+      if (!perlu) return fail('Tidak ditemukan', 404);
+      if (!boleh(...perlu)) return fail('Akun ini tidak punya akses ke menu tersebut', 403);
+      if (res === 'profil') {
+        if (!admin) return fail('Login admin diperlukan', 401);
+        const { user, nama, menu } = await req.json();
+        if (!/^[a-z]{3,20}$/.test(user)) return fail('Akun tidak valid');
+        await run(simpanProfil, user, String(nama || '').trim().slice(0, 60), teksMenu(menu)).run();
+        return json({});
       }
       if (res === 'akun') {
         if (!admin) return fail('Login admin diperlukan', 401);
         if (m === 'DELETE') {
           if (id === saya.user) return fail('Akun yang sedang dipakai tidak bisa dihapus');
           await run('DELETE FROM akun WHERE nama=?', id).run();
+          await run('DELETE FROM profil WHERE user=?', id).run();
           return json({});
         }
-        const { nama, pass, peran } = await req.json(), n = String(nama || '').trim().toLowerCase();
+        const { nama, pass, peran, lengkap, menu } = await req.json(), n = String(nama || '').trim().toLowerCase();
         if (!/^[a-z]{3,20}$/.test(n) || ['admin', 'petugas'].includes(n)) return fail('Username 3–20 huruf, selain admin dan petugas');
         if (String(pass || '').length < 8) return fail('Password minimal 8 karakter');
         if (!['admin', 'petugas'].includes(peran)) return fail('Peran tidak valid');
         if (await cariAkun(env, n)) return fail('Username sudah dipakai');
         const garam = crypto.randomUUID();
         await run('INSERT INTO akun(nama,peran,garam,hash) VALUES(?,?,?,?)', n, peran, garam, await sandi(pass, garam)).run();
+        await run(simpanProfil, n, String(lengkap || '').trim().slice(0, 60), teksMenu(menu)).run();
         return json({});
       }
       if ((res === 'opsi' || res === 'setelan' || m === 'DELETE') && !admin) return fail('Login admin diperlukan', 401);
       if (m === 'DELETE') {
-        await run(`DELETE FROM ${['opsi', 'bap'].includes(res) ? res : 'sts'} WHERE id=?`, id).run();
+        if (!['opsi', 'bap', 'sts'].includes(res)) return fail('Tidak ditemukan', 404);
+        if (res === 'bap') {
+          const lama = await run('SELECT data FROM bap WHERE id=?', id).first();
+          if (lama && !boleh(awalan(JSON.parse(lama.data)) + 'daftar')) return fail('Akun ini tidak punya akses ke layanan tersebut', 403);
+        }
+        await run(`DELETE FROM ${res} WHERE id=?`, id).run();
         return json({});
       }
       const b = await req.json();
@@ -147,10 +184,12 @@ export default {
       }
       if (res === 'bap') {
         const { bulan, jml, nilai, cfg } = b;
+        const lama = id ? await run('SELECT data FROM bap WHERE id=?', id).first() : null;
+        if (!boleh(awalan(b) + 'bap') || (lama && awalan(JSON.parse(lama.data)) !== awalan(b))) return fail('Akun ini tidak punya akses ke layanan tersebut', 403);
         if (!b.urut || !b.tanggal || !cfg?.spk || !(nilai > 0)) return fail('Lengkapi isian BAP');
         if (!(Number.isInteger(bulan) && Number.isInteger(jml) && bulan >= 1 && jml >= 1 && bulan + jml <= 13)) return fail('Periode tidak valid');
         const lain = (await run('SELECT id,data FROM bap').all()).results.filter(r => String(r.id) !== id)
-          .map(r => JSON.parse(r.data)).filter(x => x.cfg.spk === cfg.spk && tahun(x.cfg) === tahun(cfg));
+          .map(r => JSON.parse(r.data)).filter(x => awalan(x) === awalan(b) && x.cfg.spk === cfg.spk && tahun(x.cfg) === tahun(cfg));
         if (lain.some(x => x.bulan < bulan + jml && bulan < x.bulan + x.jml)) return fail('Periode ini sudah punya BAP');
         if (lain.reduce((n, x) => n + x.nilai, nilai) > cfg.total) return fail('Total pembayaran melebihi nilai kontrak');
         delete b.id;

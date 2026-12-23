@@ -49,3 +49,17 @@ img.segel{width:min(220px,55%)}
  #pvbap:not(.besar),#pvkw:not(.besar),#pvrk:not(.besar){display:block;max-width:920px;width:100%;height:calc(100vh - 130px);overflow-y:auto;scroll-snap-type:y proximity;padding:0 10px 10px 0}
  #pvbap:not(.besar)>svg,#pvkw:not(.besar)>svg,#pvrk:not(.besar)>svg{scroll-snap-align:start;margin:0 0 16px!important}
 }
+.akses{border:1px solid var(--line);border-radius:9px;padding:8px 14px;display:flex;flex-wrap:wrap;gap:4px 18px}.akses legend{font-weight:700}.akses label{display:flex;align-items:center;gap:6px;margin:0}.akses input{width:auto;margin:0}
+.sambut h2{overflow-wrap:anywhere}
+/* Form BAP: dua bagian dengan kolom rata */
+#fb{align-content:start}#fb h2{margin:4px 0 0;padding-bottom:6px;border-bottom:2px solid #efe6d0}
+#fb .bagian{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:end}#fb .satu{grid-template-columns:1fr}#fb .bagian[hidden]{display:none}
+#fb .bagian input,#fb .bagian select{height:44px;width:100%;box-sizing:border-box}
+#fb .cek{display:flex;align-items:center;gap:8px;font-weight:700}#fb .cek input{width:18px;height:18px;margin:0}
+.akses{border:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.akses fieldset{border:1px solid var(--line);border-radius:9px;padding:8px 14px;margin:0;display:flex;flex-direction:column;gap:6px}.akses legend label{font-weight:700}
+/* Desktop lebar: form dan pratinjau diperlebar */
+@media(min-width:1200px){
+ #bap>.dua,#kw,#ringkasan{grid-template-columns:minmax(440px,36%) minmax(0,1fr)}
+ #pvbap:not(.besar),#pvkw:not(.besar),#pvrk:not(.besar){max-width:none}
+}

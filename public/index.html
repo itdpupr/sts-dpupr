@@ -123,7 +123,7 @@ aside{overflow:auto}nav summary{cursor:pointer;font-weight:800;padding:8px 6px;f
 <aside class="glass"><b class="brand"><img src="logo.svg" alt="">GASPOL</b><nav>
 <button data-p="beranda">Beranda</button>
 <details open><summary>Surat Tanda Setoran</summary><button data-p="buat">STS</button><button data-p="arsip">Arsip STS</button></details>
-<details open><summary>Pencairan Outsourcing</summary><button data-p="daftar">Berita Acara Pembayaran</button><button data-p="bap">Form BAP</button><button data-p="kw">Kwitansi</button><button data-p="ringkasan">Ringkasan Kontrak</button></details>
+<details open><summary>Pencairan Tenaga Keamanan</summary><button data-jk="satpam" data-p="daftar">Berita Acara Pembayaran</button><button data-jk="satpam" data-p="bap">Form BAP</button><button data-jk="satpam" data-p="kw">Kwitansi</button><button data-jk="satpam" data-p="ringkasan">Ringkasan Kontrak</button></details><details open><summary>Pencairan Tenaga Kebersihan</summary><button data-jk="bersih" data-p="daftar">Berita Acara Pembayaran</button><button data-jk="bersih" data-p="bap">Form BAP</button><button data-jk="bersih" data-p="kw">Kwitansi</button><button data-jk="bersih" data-p="ringkasan">Ringkasan Kontrak</button></details>
 <button data-p="setup">Pengaturan</button></nav><button id="akun">Keluar</button></aside>
 <div id="login"><div class="merek">
 <img class="segel" src="logo.svg" alt="Logo GASPOL">
@@ -136,10 +136,11 @@ aside{overflow:auto}nav summary{cursor:pointer;font-weight:800;padding:8px 6px;f
 <p id="salah" role="alert"></p><button class="pri">Masuk</button></form></div></div>
 <main><header class="glass card" style="padding:10px 14px"><button id="menu" aria-label="Tampilkan/sembunyikan menu">☰</button><h1 id="judul"></h1><label id="pilihTA" hidden>Tahun Anggaran<select id="ta"></select></label></header>
 <section id="beranda">
-<div class="sambut"><img src="logo.svg" alt=""><div><h2>Selamat datang di GASPOL</h2><p>Gerbang Administrasi Setoran dan Pembayaran Operasional Lainnya. Pilih layanan yang ingin Anda buka.</p></div></div>
+<div class="sambut"><img src="logo.svg" alt=""><div><h2 id="sapa">Hi</h2><p>Gerbang Administrasi Setoran dan Pembayaran Operasional Lainnya. Pilih layanan yang ingin Anda buka.</p></div></div>
 <div class="layanan">
 <article class="card"><svg class="ikonbesar" viewBox="0 0 48 48" aria-hidden="true"><path d="M11 5h19l8 8v18M11 5v38h14M30 5v8h8M17 18h12M17 25h9M17 32h6"/><circle cx="35" cy="37" r="8"/><path d="M35 33v8M32 37h6"/></svg><h3>Surat Tanda Setoran</h3><p>Buat, cetak, dan arsipkan STS. Denda dan terbilang dihitung otomatis.</p><button class="pri" data-ke="buat">Menuju Layanan</button></article>
-<article class="card"><svg class="ikonbesar" viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="15" r="7"/><path d="M5 42v-5c0-7 6-11 13-11s13 4 13 11v5zM18 31v6"/><circle cx="34" cy="17" r="5"/><path d="M34 27c6 0 10 4 10 9v3h-8"/></svg><h3>Pencairan Outsourcing</h3><p>Berita Acara Pembayaran, kwitansi, dan ringkasan kontrak.</p><button class="pri" data-ke="daftar">Menuju Layanan</button></article>
+<article class="card"><svg class="ikonbesar" viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="15" r="7"/><path d="M5 42v-5c0-7 6-11 13-11s13 4 13 11v5zM18 31v6"/><circle cx="34" cy="17" r="5"/><path d="M34 27c6 0 10 4 10 9v3h-8"/></svg><h3>Pencairan Tenaga Keamanan</h3><p>Berita Acara Pembayaran, kwitansi, dan ringkasan kontrak.</p><button class="pri" data-ke="daftar" data-jk="satpam">Menuju Layanan</button></article>
+<article class="card"><svg class="ikonbesar" viewBox="0 0 48 48" aria-hidden="true"><path d="M33 5 22 24M16 21l13 8-6 14c-6-1-13-5-16-10zM14 30l6 6M36 33v8M32 37h8"/></svg><h3>Pencairan Tenaga Kebersihan</h3><p>Berita Acara Pembayaran, kwitansi, dan ringkasan kontrak.</p><button class="pri" data-ke="daftar" data-jk="bersih">Menuju Layanan</button></article>
 </div></section>
 <section id="buat" class="grid">
 <form id="f" class="card">
@@ -171,18 +172,25 @@ aside{overflow:auto}nav summary{cursor:pointer;font-weight:800;padding:8px 6px;f
 <div class="card scroll"><table><thead><tr><th>Periode</th><th>Nomor BAP</th><th>Tanggal</th><th>Nilai (Rp)</th><th>Aksi</th></tr></thead><tbody id="tbap"></tbody></table></div></section>
 <section id="bap">
 <div class="dua"><form id="fb" class="card form">
+ <h2 class="lebar">Berita Acara</h2>
+ <div class="lebar bagian">
  <label>Nomor urut BAP<input name="urut" maxlength="10" required placeholder="030"></label>
  <label>Tanggal BAP<input type="date" name="tanggal" required></label>
  <label>Mulai bulan<select name="bulan"><option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option><option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option><option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option></select></label>
  <label>Jumlah bulan<select name="jml"><option>1</option><option>2</option><option>3</option></select></label>
  <label>Nilai BAP ini (Rp)<input name="nilai" class="rp" inputmode="decimal" required></label>
+ </div>
+ <label class="lebar cek"><input type="checkbox" id="adaPotongan">Potongan</label>
+ <div id="potongan" class="lebar bagian" hidden>
+ <label>Uang retensi/jaminan (Rp)<input name="retensi" class="rp" inputmode="decimal" value="0"></label>
+ <label>Pengembalian uang muka (Rp)<input name="uangMuka" class="rp" inputmode="decimal" value="0"></label>
+ </div>
+ <h2 class="lebar">Penandatangan</h2>
+ <div class="lebar bagian satu">
  <label>Pengguna Anggaran<select name="pa"></select></label>
  <label>PPTK<select name="pptk"></select></label>
  <label>Bendahara Pengeluaran<select name="bendahara"></select></label>
- <details id="potongan" class="lebar"><summary>Potongan: retensi/jaminan dan uang muka</summary><div class="form">
- <label>Uang retensi/jaminan (Rp)<input name="retensi" class="rp" inputmode="decimal" value="0"></label>
- <label>Pengembalian uang muka (Rp)<input name="uangMuka" class="rp" inputmode="decimal" value="0"></label>
- </div></details>
+ </div>
  <label id="segar" class="lebar"><span><input type="checkbox" name="segar">Perbarui dengan data Pengaturan terbaru</span></label>
  <p id="catat" class="lebar" role="status"></p>
  <div class="aksi"><button class="pri">Simpan BAP</button><button type="button" id="bapCetak">Cetak / PDF</button><button type="button" id="bapBaru">BAP baru</button></div>
@@ -193,7 +201,7 @@ aside{overflow:auto}nav summary{cursor:pointer;font-weight:800;padding:8px 6px;f
  <p class="lebar">Nomor buku, tanggal, dan cek diatur di Pengaturan › Setting Kwitansi.</p>
  <div class="aksi"><button type="button" class="pri" id="kwCetak">Cetak / PDF</button><button type="button" id="kwPaket">Cetak paket (3 hal.)</button></div>
 </form><div id="pvkw" class="pv"></div></section>
-<section id="ringkasan" class="dua"><div class="card"><p>Terisi otomatis dari Pengaturan › BAP Satpam.</p>
+<section id="ringkasan" class="dua"><div class="card"><p>Terisi otomatis dari Pengaturan.</p>
 <label>Tanggal surat<input type="date" id="trk"></label><button class="pri" id="rkCetak">Cetak / PDF</button></div><div id="pvrk" class="pv"></div></section>
 <section id="setup"></section></main>
 <div id="msg" class="glass" role="status"></div><div id="print"></div>
@@ -294,8 +302,22 @@ const orang=o=>{try{return JSON.parse(o.info)}catch{return{}}};
 // Orang yang sama (NIP sama, atau nama sama tanpa tanda baca) hanya tampil sekali.
 const sama=(nama,nip)=>String(nip||'').replace(/\D/g,'')||String(nama||'').toLowerCase().replace(/[^a-z]/g,'');
 const muat=async()=>{db=await api('data');for(const o of db.opsi.filter(o=>o.jenis==='ttd')){const x=orang(o);if(PERAN[x.jabatan]&&!db.opsi.some(p=>p.jenis===PERAN[x.jabatan]&&sama(p.nama,p.info)===sama(o.nama,x.nip)))db.opsi.push({jenis:PERAN[x.jabatan],nama:o.nama,info:x.nip})}pilihTA(taAktif);arsip();setup();hak();luar(false)};
+const PENCAIRAN={daftar:'Berita Acara Pembayaran',bap:'Form BAP',kw:'Kwitansi',ringkasan:'Ringkasan Kontrak'};
+const kunciMenu=(p,jk)=>(jk==='bersih'&&p in PENCAIRAN?'k_':'')+p;
+const LAYANAN={'Surat Tanda Setoran':{buat:'STS',arsip:'Arsip STS'},'Pencairan Tenaga Keamanan':PENCAIRAN,'Pencairan Tenaga Kebersihan':Object.fromEntries(Object.entries(PENCAIRAN).map(([k,l])=>['k_'+k,l])),'Lainnya':{setup:'Pengaturan'}};
+const MENU=Object.assign({},...Object.values(LAYANAN));
+const bolehMenu=k=>k==='beranda'||!db.menu||db.menu.includes(k);
+const centang=(pilih,peran)=>`<div class="lebar akses">${Object.entries(LAYANAN).map(([g,isi])=>`<fieldset><legend><label><input type="checkbox" data-grup${Object.keys(isi).every(k=>pilih.includes(k))?' checked':''}${g==='Lainnya'&&peran!=='admin'?' disabled':''}>${g}</label></legend>${Object.entries(isi).map(([k,l])=>`<label><input type="checkbox" name="menu" value="${k}"${pilih.includes(k)?' checked':''}${k==='setup'&&peran!=='admin'?' disabled':''}>${l}</label>`).join('')}</fieldset>`).join('')}</div>`;
+function setupAkun(){
+ const kartu=a=>{const utama=a.user==='admin';return`<form class="card form profil" data-user="${esc(a.user)}"><h2>${esc(a.user)} (${esc(a.peran)})</h2><label class="lebar">Nama<input name="nama" maxlength="60" value="${esc(a.nama)}"></label>${utama?'<p class="lebar">Akun utama selalu dapat mengakses semua menu.</p>':centang(a.menu,a.peran)}<div class="aksi"><button class="pri">Simpan akun</button>${['admin','petugas',db.user].includes(a.user)?'':`<button type="button" data-akun="${esc(a.user)}">Hapus</button>`}</div></form>`};
+ return`<form id="fa" class="card form"><h2>Tambah akun</h2><label>Nama<input name="lengkap" required maxlength="60"></label><label>Username<input name="nama" required pattern="[A-Za-z]{3,20}" title="3–20 huruf" autocomplete="off"></label><label>Password (minimal 8 karakter)<input name="pass" type="password" required minlength="8" autocomplete="new-password"></label><label>Peran<select name="peran"><option value="petugas">Petugas</option><option value="admin">Admin</option></select></label>${centang(Object.keys(MENU).filter(k=>k!=='setup'),'petugas')}<div class="aksi"><button class="pri">Tambah akun</button></div></form>${db.akun.map(kartu).join('')}`;
+}
 function hak(){
- $('[data-p=setup]').hidden=!db.admin;$('#akun').textContent=`Keluar (${db.user})`;
+ document.querySelectorAll('aside nav button[data-p]').forEach(b=>b.hidden=!bolehMenu(kunciMenu(b.dataset.p,b.dataset.jk)));
+ document.querySelectorAll('aside nav details').forEach(d=>d.hidden=![...d.querySelectorAll('button')].some(b=>!b.hidden));
+ // Kartu Beranda membuka menu pertama yang diizinkan pada layanan itu.
+ document.querySelectorAll('[data-ke]').forEach(b=>{const jk=b.dataset.jk,k=(jk?Object.keys(PENCAIRAN):['buat','arsip']).find(p=>bolehMenu(kunciMenu(p,jk)));b.closest('.card').hidden=!k;if(k)b.dataset.ke=k});
+ $('#sapa').textContent=`Hi, ${db.nama}`;$('#akun').textContent=`Keluar (${db.user})`;
 }
 function luar(v){
  document.body.classList.toggle('luar',v);if(!v)return;
@@ -316,10 +338,11 @@ $('#fl').onsubmit=async e=>{e.preventDefault();
  catch(x){$('#salah').textContent=x.message}
  finally{tombol.disabled=false;tombol.textContent='Masuk'}};
 function buka(p){
+ if(!bolehMenu(kunciMenu(p,JK)))return say('Menu ini tidak tersedia untuk akun Anda');
  tc.hidden=p!=='buat';$('#pilihTA').hidden=!['daftar','bap','kw','ringkasan','setup'].includes(p);$('#preview').classList.remove('besar');
  document.querySelectorAll('.pv').forEach(p=>p.classList.remove('besar'));
  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==p);
- document.querySelectorAll('aside nav button').forEach(b=>{b.classList.toggle('on',b.dataset.p===p);if(b.dataset.p===p)$('#judul').textContent=b.textContent});
+ document.querySelectorAll('aside nav button').forEach(b=>{const ya=b.dataset.p===p&&(!b.dataset.jk||b.dataset.jk===JK);b.classList.toggle('on',ya);if(ya)$('#judul').textContent=b.textContent+(b.dataset.jk?' · Tenaga '+(JK==='bersih'?'Kebersihan':'Keamanan'):'')});
  $('#csv').onclick=()=>{const q=v=>'"'+String(v??'').replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';
  const rows=[['No. Kontrak','Tanggal','Keterangan','Nama CV','Pekerjaan','Lokasi Pekerjaan','Total'],...tersaring().map(d=>[nomor(d),d.tanggal,d.keterangan,d.cv,d.pekerjaan,d.lokasi,String(d.total).replace('.',',')])];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}));a.download='arsip-sts.csv';a.click()};
@@ -333,23 +356,25 @@ function arsip(){
  $('tbody').innerHTML=tersaring().map(d=>`<tr><td>${esc(nomor(d))}</td><td>${tgl(d.tanggal)}</td><td>${esc(d.keterangan)}</td><td>${esc(d.cv)}</td><td>${esc(d.pekerjaan)}</td><td style="min-width:220px">${esc(d.lokasi)}</td><td>${rp(d.total)}</td><td style="white-space:nowrap" data-id="${d.id}">${['Lihat','Edit','Cetak',...(db.admin?['Hapus']:[])].map(a=>ikon(a)).join('')}</td></tr>`).join('')||'<tr><td colspan="8">Belum ada STS. Buat dari menu STS.</td></tr>';
 }
 let tab='rekening';
-const GRUP={'Surat Tanda Setoran':['rekening','keterangan','pekerjaan','cv','tahun'],'Penandatangan':['ttd'],'Berita Acara Pembayaran':['satpam','kebersihan','kwitansi'],'Akun':['akun']};
-const NAMA={ttd:'Penandatangan',satpam:'BAP Satpam',kebersihan:'BAP Kebersihan',kwitansi:'Setting Kwitansi',akun:'Akun Pengguna'};
+const GRUP={'Surat Tanda Setoran':['rekening','keterangan','pekerjaan','cv','tahun'],'Penandatangan':['ttd'],'Tenaga Keamanan':['satpam','kwitansi'],'Tenaga Kebersihan':['kebersihan','kwitansi_k'],'Akun':['akun']};
+const NAMA={ttd:'Penandatangan',satpam:'BAP Keamanan',kebersihan:'BAP Kebersihan',kwitansi:'Kwitansi Keamanan',kwitansi_k:'Kwitansi Kebersihan',akun:'Akun Pengguna'};
 function setup(){
  const menu=`<nav class="grup card" aria-label="Kategori pengaturan">${Object.entries(GRUP).map(([g,l])=>`<div><h3>${g}</h3>${l.map(j=>`<button type="button" data-tab="${j}" class="${j===tab?'pri':''}">${NAMA[j]||JENIS[j][0]}</button>`).join('')}</div>`).join('')}</nav>`;
  let isi;
  if(tab==='satpam'||tab==='kebersihan')isi=db.setelan.ta?setupPencairan(tab):'';
  else if(tab==='ttd')isi=setupTtd();
- else if(tab==='kwitansi')isi=db.setelan.ta?setupKwitansi():'';
- else if(tab==='akun')isi=`<form id="fa" class="card form"><h2>Tambah akun</h2><label>Username<input name="nama" required pattern="[A-Za-z]{3,20}" title="3–20 huruf" autocomplete="off"></label><label>Password (minimal 8 karakter)<input name="pass" type="password" required minlength="8" autocomplete="new-password"></label><label>Peran<select name="peran"><option value="admin">Admin</option><option value="petugas">Petugas</option></select></label><div class="aksi"><button class="pri">Tambah akun</button></div></form>
- <div class="card scroll"><table><thead><tr><th>Username</th><th>Peran</th><th>Aksi</th></tr></thead><tbody>${(db.akun||[]).map(a=>`<tr><td>${esc(a.nama)}</td><td>${esc(a.peran)}</td><td>${a.nama===db.user?'Sedang dipakai':`<button type="button" data-akun="${esc(a.nama)}">Hapus</button>`}</td></tr>`).join('')||'<tr><td colspan="3">Belum ada akun tambahan.</td></tr>'}</tbody></table></div>`;
+ else if(tab==='kwitansi'||tab==='kwitansi_k')isi=db.setelan.ta?setupKwitansi(tab==='kwitansi'?'satpam':'kebersihan'):'';
+ else if(tab==='akun')isi=setupAkun();
  else{const [t,i]=JENIS[tab],list=db.opsi.filter(o=>o.jenis===tab);
   const baris=o=>`<div class="row${o.id?'':' baru'}" data-id="${o.id||''}"><input aria-label="${t}" placeholder="${o.id?t:'Tambah '+t}" value="${esc(o.nama)}">${i?`<input aria-label="${i}" placeholder="${i}" value="${esc(o.info)}">`:''}${o.id?ikon('simpan','Simpan')+ikon('hapus','Hapus'):ikon('tambah','Tambah')+'<span class="kosong"></span>'}</div>`;
   isi=`<div class="card panel"><h2>${t}${i?' dan '+i:''}</h2>${[{},...list].map(baris).join('')}</div>`}
  $('#setup').innerHTML=`${menu}<div class="isi">${isi}</div>`;
 }
-$('#setup').addEventListener('submit',async e=>{if(e.target.id!=='fa')return;e.preventDefault();
- await api('akun','POST',Object.fromEntries(new FormData(e.target)));await muat();say('Akun ditambahkan')});
+$('#setup').addEventListener('submit',async e=>{const f=e.target,profil=f.classList.contains('profil');if(f.id!=='fa'&&!profil)return;e.preventDefault();
+ const data=new FormData(f),isi={...Object.fromEntries(data),menu:data.getAll('menu')};
+ await api(profil?'profil':'akun','POST',profil?{...isi,user:f.dataset.user}:isi);await muat();say(profil?'Akun disimpan':'Akun ditambahkan')});
+$('#setup').addEventListener('change',e=>{if(e.target.name==='peran'){e.target.form.querySelectorAll('[value=setup]').forEach(c=>{const g=c.closest('fieldset').querySelector('[data-grup]');c.disabled=g.disabled=e.target.value!=='admin';c.checked=g.checked=!c.disabled})}
+ const k=e.target.closest('.akses fieldset');if(k){const g=k.querySelector('[data-grup]'),l=[...k.querySelectorAll('[name=menu]')];if(e.target===g)l.forEach(c=>c.checked=g.checked);else g.checked=l.every(c=>c.checked)}});
 $('#setup').addEventListener('click',async e=>{const n=e.target.dataset.akun;if(!n||!confirm(`Hapus akun ${n}?`))return;
  await api('akun/'+n,'DELETE');await muat();say('Akun dihapus')});
 function setupTtd(){
@@ -369,7 +394,7 @@ async function aksiTtd(t){
  await muat();say(hapus?'Dihapus':'Disimpan')}
 const cetak=d=>{document.fonts.ready.then(()=>{$('#print').innerHTML=surat(d);print()})};
 $('#menu').onclick=()=>document.body.classList.toggle('hide');
-$('aside nav').onclick=e=>{const p=e.target.dataset.p;if(p){if(p==='buat')isi();buka(p);bukaPencairan(p)}};
+$('aside nav').onclick=e=>{const{p,jk}=e.target.dataset;if(p){if(jk)gantiJK(jk);if(p==='buat')isi();buka(p);bukaPencairan(p)}};
 f.oninput=e=>{if(e.target.classList.contains('rp'))e.target.value=ketik(e.target.value);
  if(e.target.name==='total')E.bulat.value='';
  if(e.target.name==='tanggal'&&!E.tahun.value)E.tahun.value=e.target.value.slice(0,4);tampil()};
@@ -401,7 +426,7 @@ $('#setup').onclick=async e=>{const t=e.target.closest('button');if(!t)return;
  await api('opsi'+(id?'/'+id:''),hapus?'DELETE':id?'PUT':'POST',hapus?undefined:{jenis:tab,nama:n.value,info:i?.value});
  await muat();say(hapus?'Dihapus':'Disimpan')};
 if(innerWidth<860)document.body.classList.add('hide');
-document.querySelectorAll('[data-ke]').forEach(b=>b.onclick=()=>$(`aside nav [data-p=${b.dataset.ke}]`).click());
+document.querySelectorAll('[data-ke]').forEach(b=>b.onclick=()=>$(`aside nav [data-p=${b.dataset.ke}]${b.dataset.jk?`[data-jk=${b.dataset.jk}]`:''}`).click());
 $('#preview').onclick=e=>e.currentTarget.classList.toggle('besar');
 </script><script src="pencairan.js"></script><script>
 document.fonts.load('9.2px Carlito').then(()=>tampil()).catch(()=>{});
