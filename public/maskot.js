@@ -8,7 +8,7 @@ const tampak=el=>{if(!el||!el.getClientRects().length)return false;const r=el.ge
 
 document.body.insertAdjacentHTML('beforeend',`
 <div id="mk" data-mood="senang" hidden>
- <button type="button" id="mk-chat" aria-label="Buka chat" title="Buka chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 10.5h.01M12 10.5h.01M16 10.5h.01"/></svg></button>
+ <button type="button" id="mk-chat" aria-label="Buka chat" title="Buka chat"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 3C10 3 3 8.5 3 16c0 4 2 7.300 5.500 9.600L7 33l8.500-4.600c1.400.3 2.900.6 4.500.6 10 0 17-5.500 17-13S30 3 20 3z"/><path class="titik" d="M12 16h.01M20 16h.01M28 16h.01"/></svg></button>
  <button type="button" id="mk-badan" aria-label="Si Gaspol, asisten. Klik untuk melihat keadaan sistem; bisa digeser.">
   <svg viewBox="-30 0 160 130" aria-hidden="true">
    <ellipse class="bayang" cx="50" cy="124" rx="26" ry="4"/>
@@ -34,6 +34,15 @@ document.body.insertAdjacentHTML('beforeend',`
 <div id="mk-balon" role="dialog" aria-label="Pesan Si Gaspol" hidden>
  <button type="button" id="mk-tutup" aria-label="Tutup pesan">×</button>
  <div id="mk-teks" aria-live="polite"></div>
+ <button type="button" id="mk-atur" aria-label="Atur kepribadian" title="Atur kepribadian">⚙</button>
+ <form id="mk-persona" hidden>
+  <label>Nama asisten<input name="nama" maxlength="30" placeholder="Si Gaspol"></label>
+  <label>Kepribadian<select name="sifat"><option>ramah</option><option>ceria dan penyemangat</option><option>tegas dan disiplin</option><option>tenang dan teliti</option><option>humoris</option></select></label>
+  <label>Cara bicara<select name="gaya"><option>santai dan sopan</option><option>formal dan baku</option><option>gaul</option><option>singkat, langsung ke inti</option></select></label>
+  <label>Panggil saya<input name="sapaan" maxlength="20" placeholder="Kak"></label>
+  <label>Pesan gaya tambahan<input name="catatan" maxlength="200" placeholder="mis. selipkan pantun"></label>
+  <button class="pri">Simpan</button>
+ </form>
  <ul id="mk-daftar"></ul>
  <div id="mk-aksi"></div>
  <form id="mk-tanya"><input name="tanya" maxlength="300" placeholder="Tanya Si Gaspol…" aria-label="Tanya Si Gaspol" autocomplete="off"><button class="pri">Kirim</button></form>
@@ -129,6 +138,7 @@ function letakkan(){
   p=r.right+w+10<innerWidth?jepit(r.right+10,cy):r.left-w-10>0?jepit(r.left-w-10,cy):jepit(r.right-w,r.bottom+8);
  }
  pindah(p.x,p.y);
+ const rmh=posRumah();mk.classList.toggle('pergi',Math.hypot(p.x-rmh.x,p.y-rmh.y)>12);
  if(el){ // arahkan lengan dari bahu ke tengah sasaran
   const r=el.getBoundingClientRect(),skala=w/160,tx=r.left+r.width/2,kiri=tx<p.x+w/2;
   const bx=kiri?24:76,sx=p.x+(bx+30)*skala,sy=p.y+76*skala;
@@ -146,6 +156,36 @@ function letakkanBalon(p,el){
  balon.style.left=x+'px';balon.style.top=y+'px';
 }
 
+/* --- kepribadian, data, dan tindakan AI --- */
+const persona=()=>ambil('persona',{});
+const namaBot=()=>persona().nama||'Si Gaspol';
+function dataSistem(){
+ const{ringkas,L}=keadaan(),D=[...ringkas,...L.map(x=>'Perlu dikerjakan: '+x.teks),'Halaman terbuka: '+($m('aside nav button.on')?.textContent||'-')];
+ if(bolehMenu('arsip'))D.push('STS terbaru:',...db.sts.slice(0,25).map(d=>`${nomor(d)} | ${d.tanggal} | ${d.cv} | ${d.pekerjaan} | Rp ${rp(d.total)}`));
+ for(const b of(db.bapSemua||db.bap||[]).filter(b=>bolehMenu(((b.jk||'satpam')==='satpam'?'':'k_')+'daftar')).slice(0,30))D.push(`BAP ${b.jk||'satpam'} ${b.urut}: ${b.tanggal}, mulai bulan ${b.bulan}, ${b.jml} bulan, Rp ${rp(b.nilai)}`);
+ D.push('PANDUAN:',...langkahPanduan().map(l=>`${l[1]}: ${l[2]}`));
+ for(const id of['f','fb']){const f=$m('#'+id);if(!f)continue;D.push(`ISIAN form ${id}:`,...[...f.elements].filter(e=>e.name&&e.type!=='hidden').map(e=>`${e.name} (${e.closest('label')?.firstChild?.textContent.trim()||''})${e.options?' pilihan: '+[...e.options].slice(0,15).map(o=>o.value).join(';'):''} = ${e.value}`))}
+ return D.join('\n');
+}
+// Hanya tindakan dalam daftar ini yang dijalankan; menyimpan tetap lewat tombol pengguna.
+function jalankan(a,o){
+ const p=a.jk==='bersih'?'k_':'',jk=a.jk==='bersih'?'bersih':'satpam';
+ if(a.t==='panduan'){tutup();mulaiPanduan();return true}
+ if(a.t==='bap'){const m=Number(a.bulan);if(!bolehMenu(p+'bap')||!(m>=1&&m<=12)||!keMenu('bap',jk))return false;P.bap.elements.bulan.value=m;otomatis();tampilBap();return true}
+ if(a.t==='cari'){if(!bolehMenu('arsip')||!keMenu('arsip'))return false;const c=$m('#cari');c.value=String(a.q||'');c.dispatchEvent(new Event('input',{bubbles:true}));return true}
+ if(a.t==='buka'){
+  if(a.menu==='setup'){const b=$m(nav('setup'));if(!b||!bolehMenu('setup'))return false;b.click();if(/^(ttd|cv|satpam|kebersihan)$/.test(a.tab)&&bolehMenu('s_'+a.tab)){tab=a.tab;setup()}return true}
+  if(!/^(beranda|buat|arsip|daftar|bap|kw)$/.test(a.menu))return false;
+  const per=['daftar','bap','kw'].includes(a.menu);return bolehMenu((per?p:'')+a.menu)&&keMenu(a.menu,per?jk:undefined)}
+ if(a.t==='isi'){
+  const f=['f','fb'].includes(a.form)&&$m('#'+a.form);if(!f||!f.getClientRects().length)return false;
+  let n=0;for(const[k,v]of Object.entries(a.isian||{})){const e=f.elements.namedItem(k);if(!e?.tagName||e.type==='hidden'||e.readOnly||e.disabled)continue;
+   if(e.type==='checkbox')e.checked=!!v&&v!=='false';else e.value=e.classList.contains('rp')&&!isNaN(v)?rp(Number(v)):v;
+   for(const t of['input','change'])e.dispatchEvent(new Event(t,{bubbles:true}));n++}
+  if(n)o.simpan=a.form;return n>0}
+ return false;
+}
+
 /* --- balon bicara --- */
 let obrolan=[];
 let kini=null,sibuk=false,diamSejak=Date.now();
@@ -154,7 +194,7 @@ function gelembung(siapa,teks){const d=document.createElement('div');d.className
 function bukaChat(){
  if(kini?.diam)return tutup();
  if(obrolan.length)tampilObrolan(sibuk?'pikir':'senang');
- else ucap({mood:'senang',teks:'Halo! Mau tanya apa?',diam:true});
+ else ucap({mood:'senang',teks:`Halo, ${persona().sapaan||'Kak'}! Saya ${namaBot()}. Mau tanya atau minta dikerjakan apa?`,diam:true});
  $m('#mk-tanya input').focus();
 }
 function ucap(pesan,daftar=[]){
@@ -167,7 +207,8 @@ function ucap(pesan,daftar=[]){
  if(pesan.aksi)aksi.push(tombol(pesan.aksi[0],()=>{tutup();pesan.aksi[1]()},true));
  if(pesan.id)aksi.push(tombol('Nanti Aja',()=>nanti(pesan.id)));
  $m('#mk-aksi').replaceChildren(...aksi);
- $m('#mk-tanya').hidden=false;
+ $m('#mk-tanya').hidden=false;$m('#mk-persona').hidden=true;kotak.hidden=false;$m('#mk-atur').hidden=!pesan.diam;
+ $m('#mk-tanya input').placeholder=`Tanya atau suruh ${namaBot()}…`;
  balon.classList.toggle('obrolan',!!pesan.diam);
  balon.hidden=false;letakkan();kotak.scrollTop=pesan.obrolan?kotak.scrollHeight:0;
  // Petunjuk singkat (tanpa tombol) menutup sendiri
@@ -199,6 +240,10 @@ badan.addEventListener('pointercancel',()=>{tarik=null;mk.classList.remove('dita
 badan.onclick=()=>{if(digeser){digeser=false;return}balon.hidden?panel():tutup()};
 $m('#mk-tutup').onclick=tutup;
 $m('#mk-chat').onclick=bukaChat;
+const fp=$m('#mk-persona');
+$m('#mk-atur').onclick=()=>{const buka=fp.hidden;fp.hidden=!buka;$m('#mk-teks').hidden=$m('#mk-tanya').hidden=buka;
+ if(buka)for(const[k,v]of Object.entries(persona()))if(fp.elements[k])fp.elements[k].value=v;letakkan()};
+fp.onsubmit=e=>{e.preventDefault();simpan('persona',Object.fromEntries(new FormData(fp)));ucap({mood:'senang',teks:`Siap! Sekarang saya ${namaBot()} dengan gaya baru.`,diam:true})};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')tutup()});
 // Mata mengikuti kursor
 let rafMata=0;
@@ -210,17 +255,23 @@ document.addEventListener('input',e=>{diamSejak=Date.now();if(e.isTrusted&&!balo
 document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest('aside nav button,[data-ke]'))tutup()});
 
 // Chat: enam tanya-jawab terakhir (hanya di memori, hilang saat halaman dimuat ulang)
-function tampilObrolan(mood){ucap({mood,obrolan:true,diam:true});$m('#mk-tanya input').focus()}
+function tampilObrolan(mood){const f=obrolan.at(-1)?.simpan;
+ ucap({mood,obrolan:true,diam:true,aksi:f&&['Simpan sekarang',()=>$m('#'+f).requestSubmit()]});$m('#mk-tanya input').focus()}
 $m('#mk-tanya').onsubmit=async e=>{e.preventDefault();
  const input=e.target.elements.tanya,q=input.value.trim();if(!q||sibuk)return;
  input.value='';const o={q,a:'…'};obrolan.push(o);
  if(!db.ai){o.a='Chat AI belum aktif. Admin perlu memasang GEMINI_API_KEY di Cloudflare (lihat README). Pengingat saya tetap jalan.';return tampilObrolan('sedih')}
- sibuk=true;const{ringkas,L}=keadaan();tampilObrolan('pikir');
+ sibuk=true;const riwayat=obrolan.slice(-5,-1).map(x=>`Pengguna: ${x.q}\nAsisten: ${x.a}`).join('\n');tampilObrolan('pikir');
  const giliran=kini;let mood='senang';
  try{
-  const r=await fetch('/api/asisten',{method:'POST',body:JSON.stringify({tanya:q,konteks:[...ringkas,...L.map(x=>'Perlu dikerjakan: '+x.teks)].join('\n')})});
+  const r=await fetch('/api/asisten',{method:'POST',body:JSON.stringify({tanya:q,konteks:dataSistem(),riwayat,persona:persona()})});
   const j=await r.json().catch(()=>({error:'Server tidak merespons'}));
   o.a=r.ok?j.jawab:j.error;if(!r.ok)mood='sedih';
+  if(r.ok){
+   if(Array.isArray(j.langkah)&&j.langkah.length)o.a+='\n\n'+j.langkah.map((x,i)=>`${i+1}. ${x}`).join('\n');
+   // Balon yang sudah ditutup berarti pengguna sibuk: jangan menggerakkan halaman.
+   if(kini===giliran)for(const a of(Array.isArray(j.aksi)?j.aksi:[]).slice(0,5))if(!jalankan(a,o)){o.a+='\n\n(Ada langkah yang tidak bisa saya jalankan: cek hak akses atau halamannya.)';break}
+  }
  }catch{o.a='Koneksi bermasalah. Coba lagi, ya.';mood='sedih'}
  finally{sibuk=false}
  if(kini===giliran)tampilObrolan(mood)};
