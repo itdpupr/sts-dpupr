@@ -57,14 +57,32 @@ AND CAST(id AS TEXT) NOT IN(SELECT nama FROM opsi WHERE jenis IN('tahun','tahuna
   `INSERT INTO opsi(jenis,nama) SELECT 'tahunauto',CAST(id AS TEXT) FROM setelan WHERE id BETWEEN 2000 AND 2100
 AND CAST(id AS TEXT) NOT IN(SELECT nama FROM opsi WHERE jenis='tahunauto')`];
 const TA_AWAL = 2026;
-const MENU = ['buat', 'arsip', 'daftar', 'bap', 'kw', 'ringkasan', 'k_daftar', 'k_bap', 'k_kw', 'k_ringkasan', 'setup'];
+const DASAR = ['buat', 'arsip', 'daftar', 'bap', 'kw', 'ringkasan', 'k_daftar', 'k_bap', 'k_kw', 'k_ringkasan'];
+// Satu izin untuk tiap halaman Pengaturan. 'setup' (tombol Pengaturan) diturunkan dari izin-izin ini.
+const SETTING = ['s_rekening', 's_keterangan', 's_pekerjaan', 's_cv', 's_tahun', 's_ttd', 's_satpam', 's_kwitansi', 's_kebersihan', 's_kwitansi_k', 's_akun'];
+const MENU = [...DASAR, ...SETTING];
+const JENIS_OPSI = ['rekening', 'keterangan', 'pekerjaan', 'cv', 'tahun', 'ttd', 'jabatan'];
 const awalan = x => x?.jk === 'bersih' ? 'k_' : '';
 const buatProfil = 'CREATE TABLE IF NOT EXISTS profil(user TEXT PRIMARY KEY, nama TEXT, menu TEXT)';
 const simpanProfil = 'INSERT INTO profil(user,nama,menu) VALUES(?1,?2,?3) ON CONFLICT(user) DO UPDATE SET nama=?2, menu=?3';
+// Akun admin lama yang hanya punya izin "setup": turunkan dari layanan yang bisa ia akses.
+const settingLama = m => {
+  const ada = (...k) => k.some(x => m.includes(x));
+  const sts = ada('buat', 'arsip'), satpam = ada('daftar', 'bap', 'kw', 'ringkasan'), bersih = ada('k_daftar', 'k_bap', 'k_kw', 'k_ringkasan');
+  return SETTING.filter(k => k === 's_akun' ? DASAR.every(x => m.includes(x))
+    : k === 's_ttd' ? sts || satpam || bersih
+    : ['s_satpam', 's_kwitansi'].includes(k) ? satpam
+    : ['s_kebersihan', 's_kwitansi_k'].includes(k) ? bersih : sts);
+};
 // Akun "admin" bawaan selalu penuh agar tidak terkunci; Pengaturan hanya untuk peran admin.
 const izinMenu = (user, peran, menu) => {
-  const boleh = MENU.filter(k => peran === 'admin' || k !== 'setup');
-  return user === 'admin' || !menu ? boleh : boleh.filter(k => JSON.parse(menu).includes(k));
+  if (user === 'admin' || (!menu && peran === 'admin')) return [...MENU, 'setup'];
+  if (!menu) return [...DASAR];
+  const m = JSON.parse(menu), dasar = DASAR.filter(k => m.includes(k));
+  if (peran !== 'admin') return dasar;
+  let set = SETTING.filter(k => m.includes(k));
+  if (!set.length && m.includes('setup')) set = settingLama(m);
+  return set.length ? [...dasar, ...set, 'setup'] : dasar;
 };
 const teksMenu = m => JSON.stringify(MENU.filter(k => Array.isArray(m) && m.includes(k)));
 const buatAkun = 'CREATE TABLE IF NOT EXISTS akun(nama TEXT PRIMARY KEY, peran TEXT NOT NULL, garam TEXT NOT NULL, hash TEXT NOT NULL)';
@@ -93,6 +111,41 @@ const sesi = async (req, env) => {
   const a = await kunci(env, user);
   return a?.key && sig === await tanda(a.key, `${exp}.${user}`) ? { user, peran: a.peran } : null;
 };
+// ===== Maskot AI (Gemini). Kunci API hanya ada di server sebagai secret GEMINI_API_KEY. =====
+const jeda = new Map();
+const tanyaGemini = async (env, user, req) => {
+  if (!env.GEMINI_API_KEY) return fail('GEMINI_API_KEY belum dibuat di Cloudflare', 503);
+  if (Date.now() - (jeda.get(user) || 0) < 4000) return fail('Sebentar ya, tunggu beberapa detik.', 429);
+  jeda.set(user, Date.now());
+  const { tanya, konteks } = await req.json();
+  const q = String(tanya || '').trim().slice(0, 300);
+  if (!q) return fail('Pertanyaan kosong');
+  const model = env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+      signal: AbortSignal.timeout(20000),
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: 'Kamu "Si Gaspol", maskot asisten aplikasi administrasi GASPOL (STS, BAP, kwitansi). Jawab dalam bahasa Indonesia santai dan sopan, maksimal 3 kalimat, tanpa markdown. Gunakan hanya DATA SISTEM untuk angka dan status; bila tidak ada di data, katakan kamu belum tahu. Kamu tidak bisa mengubah data.' }] },
+        contents: [{ role: 'user', parts: [{ text: `DATA SISTEM:\n${String(konteks || '').slice(0, 2500)}\n\nPERTANYAAN: ${q}` }] }],
+        generationConfig: { maxOutputTokens: 1024 }
+      })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      console.error('Gemini', r.status, j.error?.message);
+      return fail(r.status === 429 ? 'Kuota Gemini sedang habis. Coba lagi nanti.'
+        : r.status === 404 ? 'Model Gemini tidak ditemukan. Periksa GEMINI_MODEL.'
+        : 'Gemini menolak permintaan. Periksa GEMINI_API_KEY.', 502);
+    }
+    const jawab = j.candidates?.[0]?.content?.parts?.filter(p => !p.thought).map(p => p.text || '').join('').trim();
+    return jawab ? json({ jawab }) : fail('Gemini tidak memberi jawaban. Coba tanyakan dengan cara lain.', 502);
+  } catch (e) {
+    console.error(e);
+    return fail('Gemini tidak bisa dihubungi. Coba lagi.', 502);
+  }
+};
 const kuki = (v, umur) => ({ 'Set-Cookie': `sesi=${v}; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=${umur}` });
 
 export default {
@@ -118,6 +171,7 @@ export default {
       }
       if (res === 'logout' && m === 'POST') return Response.json({}, { headers: kuki('', 0) });
       if (!saya) return fail('Silakan login', 401);
+      if (res === 'asisten' && m === 'POST') return await tanyaGemini(env, saya.user, req);
       await run(buatProfil).run();
       const profil = await run('SELECT nama,menu FROM profil WHERE user=?', saya.user).first();
       const izin = izinMenu(saya.user, saya.peran, profil?.menu), boleh = (...k) => k.some(x => izin.includes(x));
@@ -133,17 +187,19 @@ export default {
           ta[th] = { ...SETELAN, ...JSON.parse(r.data), ta: th };
         }
         let daftarAkun = [];
-        if (admin && boleh('setup')) {
+        if (admin && boleh('s_akun')) {
           const tambahan = (await run('SELECT nama,peran FROM akun ORDER BY nama').all()).results;
           const semua = [{ nama: 'admin', peran: 'admin' }, ...(env.USER_PASSWORD ? [{ nama: 'petugas', peran: 'petugas' }] : []), ...tambahan];
           const p = Object.fromEntries((await run('SELECT * FROM profil').all()).results.map(r => [r.user, r]));
           daftarAkun = semua.map(a => ({ user: a.nama, peran: a.peran, nama: p[a.nama]?.nama || '', menu: izinMenu(a.nama, a.peran, p[a.nama]?.menu) }));
         }
-        return json({ admin, user: saya.user, nama: profil?.nama || saya.user, menu: izin, akun: daftarAkun, opsi: opsi.results, sts: (boleh('buat', 'arsip') ? sts.results : []).map(r => ({ ...JSON.parse(r.data), id: r.id, urut: r.urut })),
+        return json({ admin, ai: !!env.GEMINI_API_KEY, user: saya.user, nama: profil?.nama || saya.user, menu: izin, akun: daftarAkun, opsi: opsi.results, sts: (boleh('buat', 'arsip') ? sts.results : []).map(r => ({ ...JSON.parse(r.data), id: r.id, urut: r.urut })),
           bap: bap.results.map(r => ({ ...JSON.parse(r.data), id: r.id })).filter(x => boleh(...['daftar', 'bap', 'kw', 'ringkasan'].map(k => awalan(x) + k))), ta, taK });
       }
+      const TANPA = 'Akun ini tidak punya akses ke pengaturan tersebut';
+      const izinOpsi = j => 's_' + (['pa', 'pptk', 'bendahara', 'jabatan'].includes(j) ? 'ttd' : j);
       // Hak akses menu diperiksa juga di server, bukan hanya disembunyikan di layar.
-      const perlu = { sts: m === 'DELETE' ? ['arsip'] : ['buat'], bap: m === 'DELETE' ? ['daftar', 'k_daftar'] : ['bap', 'k_bap'], opsi: ['setup'], setelan: ['setup'], akun: ['setup'], profil: ['setup'], kwitansi: ['kw', 'k_kw'] }[res];
+      const perlu = { sts: m === 'DELETE' ? ['arsip'] : ['buat'], bap: m === 'DELETE' ? ['daftar', 'k_daftar'] : ['bap', 'k_bap'], opsi: SETTING, setelan: SETTING, akun: ['s_akun'], profil: ['s_akun'], kwitansi: ['kw', 'k_kw'] }[res];
       if (!perlu) return fail('Tidak ditemukan', 404);
       if (!boleh(...perlu)) return fail('Akun ini tidak punya akses ke menu tersebut', 403);
       if (res === 'kwitansi') {
@@ -155,10 +211,21 @@ export default {
         await run('UPDATE bap SET data=? WHERE id=?', JSON.stringify(data), id).run();
         return json({});
       }
+      // Admin selain akun utama hanya boleh mengelola akun dan izin yang ia miliki sendiri.
+      const lampaui = daftar => saya.user !== 'admin' && daftar.some(k => k !== 'setup' && !izin.includes(k));
+      const terkunci = async nama => {
+        if (saya.user === 'admin') return false;
+        if (nama === 'admin') return true;
+        const a = await kunci(env, nama);
+        const p = await run('SELECT menu FROM profil WHERE user=?', nama).first();
+        return !!a && lampaui(izinMenu(nama, a.peran, p?.menu));
+      };
+      const DILUAR = 'Akun atau izin ini di luar hak akses Anda';
       if (res === 'profil') {
         if (!admin) return fail('Login admin diperlukan', 401);
         const { user, nama, menu } = await req.json();
         if (!/^[a-z]{3,20}$/.test(user)) return fail('Akun tidak valid');
+        if (lampaui(JSON.parse(teksMenu(menu))) || await terkunci(user)) return fail(DILUAR, 403);
         await run(simpanProfil, user, String(nama || '').trim().slice(0, 60), teksMenu(menu)).run();
         return json({});
       }
@@ -166,6 +233,7 @@ export default {
         if (!admin) return fail('Login admin diperlukan', 401);
         if (m === 'DELETE') {
           if (id === saya.user) return fail('Akun yang sedang dipakai tidak bisa dihapus');
+          if (await terkunci(id)) return fail(DILUAR, 403);
           await run('DELETE FROM akun WHERE nama=?', id).run();
           await run('DELETE FROM profil WHERE user=?', id).run();
           return json({});
@@ -175,6 +243,7 @@ export default {
         if (String(pass || '').length < 8) return fail('Password minimal 8 karakter');
         if (!['admin', 'petugas'].includes(peran)) return fail('Peran tidak valid');
         if (await cariAkun(env, n)) return fail('Username sudah dipakai');
+        if (lampaui(JSON.parse(teksMenu(menu)))) return fail(DILUAR, 403);
         const garam = crypto.randomUUID();
         await run('INSERT INTO akun(nama,peran,garam,hash) VALUES(?,?,?,?)', n, peran, garam, await sandi(pass, garam)).run();
         await run(simpanProfil, n, String(lengkap || '').trim().slice(0, 60), teksMenu(menu)).run();
@@ -187,6 +256,10 @@ export default {
           const lama = await run('SELECT data FROM bap WHERE id=?', id).first();
           if (lama && !boleh(awalan(JSON.parse(lama.data)) + 'daftar')) return fail('Akun ini tidak punya akses ke layanan tersebut', 403);
         }
+        if (res === 'opsi') {
+          const o = await run('SELECT jenis FROM opsi WHERE id=?', id).first();
+          if (o && !boleh(izinOpsi(o.jenis))) return fail(TANPA, 403);
+        }
         await run(`DELETE FROM ${res} WHERE id=?`, id).run();
         return json({});
       }
@@ -194,7 +267,18 @@ export default {
       if (res === 'setelan') {
         const th = Number(id);
         if (!(Number.isInteger(th) && th % 10000 >= 2000 && th % 10000 <= 2100 && th < 20000)) return fail('Tahun anggaran tidak valid');
-        await run('INSERT INTO setelan(id,data) VALUES(?1,?2) ON CONFLICT(id) DO UPDATE SET data=?2', th, JSON.stringify({ ...b, ta: th % 10000 })).run();
+        const bersih = th > 10000, ubahKontrak = boleh(bersih ? 's_kebersihan' : 's_satpam'), ubahKw = boleh(bersih ? 's_kwitansi_k' : 's_kwitansi');
+        const row = await run('SELECT data FROM setelan WHERE id=? OR (?=2026 AND id=1) ORDER BY id DESC', th, th).first();
+        const lama = { ...(bersih ? {} : SETELAN), ...(row ? JSON.parse(row.data) : {}) };
+        let data;
+        if (ubahKontrak) data = { ...b, kw: ubahKw ? b.kw : lama.kw };
+        else if (ubahKw) data = { ...lama, kw: b.kw };
+        // Admin Kebersihan boleh membuka tahun baru, tetapi data Keamanan disalin dari server, bukan dari kiriman.
+        else if (!bersih && !row && boleh('s_kebersihan')) {
+          const akhir = await run('SELECT data FROM setelan WHERE id<10000 ORDER BY id DESC').first();
+          data = { ...SETELAN, ...(akhir ? JSON.parse(akhir.data) : {}), kw: undefined };
+        } else return fail(TANPA, 403);
+        await run('INSERT INTO setelan(id,data) VALUES(?1,?2) ON CONFLICT(id) DO UPDATE SET data=?2', th, JSON.stringify({ ...data, ta: th % 10000 })).run();
         return json({});
       }
       if (res === 'bap') {
@@ -216,6 +300,9 @@ export default {
       if (res !== 'sts' && res !== 'opsi') return fail('Tidak ditemukan', 404);
       if (res === 'opsi') {
         if (!b.nama?.trim()) return fail('Nama wajib diisi');
+        const jenis = id ? (await run('SELECT jenis FROM opsi WHERE id=?', id).first())?.jenis : b.jenis;
+        if (!JENIS_OPSI.includes(jenis)) return fail('Jenis pilihan tidak valid');
+        if (!boleh(izinOpsi(jenis))) return fail(TANPA, 403);
         await (id ? run('UPDATE opsi SET nama=?,info=? WHERE id=?', b.nama.trim(), b.info || '', id)
           : run('INSERT INTO opsi(jenis,nama,info) VALUES(?,?,?)', b.jenis, b.nama.trim(), b.info || '')).run();
         return json({});

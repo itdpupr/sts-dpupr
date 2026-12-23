@@ -21,7 +21,7 @@ function langkahPanduan(){
   break; // layanan kedua caranya sama
  }
  L.push(['#panduan','Selesai','Panduan bisa dibuka lagi lewat tombol ini.']);
- return L;
+ return L.filter(([s])=>{const t=s&&(s.match(/data-tab=(\w+)/)||[])[1]||(s==='.ttd'?'ttd':s==='#fs fieldset'?'satpam':'');return!t||ada('s_'+t)});
 }
 let tur=null;
 const kunciTur=()=>'gaspol_panduan_'+db.user;
@@ -74,7 +74,7 @@ function petunjuk(){
  const hal=q('aside nav button.on')?.dataset.p;let pesan='',tab='';
  if(['daftar','bap','kw','ringkasan'].includes(hal)&&!(db.setelan?.spk&&db.setelan.total>0)){tab=JK==='bersih'?'kebersihan':'satpam';pesan=`Data kontrak ${JK==='bersih'?'Kebersihan':'Keamanan'} ${taAktif} belum diisi.`}
  if(hal==='buat'&&!db.opsi.some(o=>o.jenis==='cv'&&o.nama!=='NAMA CV')){tab='cv';pesan='Daftar CV belum diisi.'}
- const isi=pesan?`<span>${pesan}</span>${ada('setup')?`<button type="button" data-isi="${tab}">Isi sekarang</button>`:'<span>Hubungi admin.</span>'}`:'';
+ const isi=pesan?`<span>${pesan}</span>${ada('s_'+tab)?`<button type="button" data-isi="${tab}">Isi sekarang</button>`:'<span>Hubungi admin.</span>'}`:'';
  if(k.dataset.isi!==isi){k.dataset.isi=isi;k.innerHTML=isi}
  k.hidden=!isi;
 }

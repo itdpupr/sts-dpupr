@@ -1,0 +1,235 @@
+/* Si Gaspol: maskot asisten. Pengingat dihitung di browser (tanpa AI); Gemini hanya untuk tanya-jawab. */
+(()=>{
+const $m=s=>document.querySelector(s);
+const TUNDA=2*3600e3; // "Nanti Aja" menyembunyikan pengingat selama 2 jam
+const simpan=(k,v)=>{try{localStorage.setItem('gaspol_maskot_'+k+'_'+db.user,JSON.stringify(v))}catch{}};
+const ambil=(k,def)=>{try{return JSON.parse(localStorage.getItem('gaspol_maskot_'+k+'_'+db.user))??def}catch{return def}};
+const tampak=el=>{if(!el||!el.getClientRects().length)return false;const r=el.getBoundingClientRect(),s=getComputedStyle(el);return s.visibility!=='hidden'&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight};
+
+document.body.insertAdjacentHTML('beforeend',`
+<div id="mk" data-mood="senang" hidden>
+ <button type="button" id="mk-badan" aria-label="Si Gaspol, asisten. Klik untuk melihat keadaan sistem; bisa digeser.">
+  <svg viewBox="-30 0 160 130" aria-hidden="true">
+   <ellipse class="bayang" cx="50" cy="124" rx="26" ry="4"/>
+   <g class="apung">
+    <path class="api" d="M40 108Q50 130 60 108Z"/>
+    <g class="lengan santai-kiri"><path d="M22 76Q6 84 8 96"/><circle cx="8" cy="97" r="6"/></g>
+    <g class="lengan santai-kanan"><path d="M78 76Q94 84 92 96"/><circle cx="92" cy="97" r="6"/></g>
+    <path class="petir" d="M56 2 40 22h9l-5 16 18-23h-9z"/>
+    <rect class="tubuh" x="18" y="30" width="64" height="80" rx="30"/>
+    <rect class="layar" x="25" y="40" width="50" height="40" rx="18"/>
+    <g class="alis"><path id="mk-alis"/></g>
+    <g class="mata"><ellipse cx="40" cy="57" rx="4" ry="6"/><ellipse cx="60" cy="57" rx="4" ry="6"/></g>
+    <path id="mk-mulut"/>
+    <path class="dasi" d="M45 85h10l-2 6 4 12-7 6-7-6 4-12z"/>
+    <path class="keringat" d="M80 36q6 9 0 12-6-3 0-12z"/>
+    <g id="mk-tunjuk"><path d="M0 0H30"/><circle cx="32" cy="0" r="7"/><path class="jari" d="M34 -2H46"/></g>
+   </g>
+   <text class="z" x="80" y="26">z z</text>
+  </svg>
+  <span id="mk-angka" hidden></span>
+ </button>
+</div>
+<div id="mk-balon" role="dialog" aria-label="Pesan Si Gaspol" hidden>
+ <button type="button" id="mk-tutup" aria-label="Tutup pesan">×</button>
+ <p id="mk-teks" aria-live="polite"></p>
+ <ul id="mk-daftar"></ul>
+ <div id="mk-aksi"></div>
+ <form id="mk-tanya" hidden><input name="tanya" maxlength="300" placeholder="Tanya Si Gaspol…" aria-label="Tanya Si Gaspol" autocomplete="off"><button class="pri">Kirim</button></form>
+</div>`);
+const mk=$m('#mk'),balon=$m('#mk-balon'),lengan=$m('#mk-tunjuk');
+
+/* --- ekspresi: [mulut, alis] --- */
+const WAJAH={senang:['M40 69Q50 78 60 69',''],panik:['M43 73Q50 64 57 73Q50 77 43 73Z','M33 49 44 45M67 49 56 45'],cemas:['M42 73Q46 69 50 72T58 71','M34 48 45 46M66 48 55 46'],
+ tegas:['M42 71H58','M34 45 45 50M66 45 55 50'],pikir:['M45 72Q52 69 58 72','M34 47H45M55 44 66 46'],sedih:['M42 74Q50 67 58 74','M34 49 45 46M66 49 55 46'],tidur:['M46 71Q50 74 54 71','']};
+function rasa(m){mk.dataset.mood=m;const[mu,al]=WAJAH[m]||WAJAH.senang;$m('#mk-mulut').setAttribute('d',mu);$m('#mk-alis').setAttribute('d',al)}
+rasa('senang');
+
+/* --- keadaan sistem --- */
+const LAYANAN=[['satpam','','satpam','satpam','Keamanan','s_satpam'],['bersih','k_','tenaga kebersihan','petugas kebersihan','Kebersihan','s_kebersihan']];
+// Bulan berurutan diringkas (Maret sampai Juni); yang terpisah disebut satu per satu.
+const daftarBulan=m=>{const g=[];for(const x of m){const a=g[g.length-1];if(a&&x===a[1]+1)a[1]=x;else g.push([x,x])}
+ const t=g.flatMap(([a,z])=>z-a>1?[`${BLN[a-1]} sampai ${BLN[z-1]}`]:a===z?[BLN[a-1]]:[BLN[a-1],BLN[z-1]]);
+ return t.length<3?t.join(' dan '):`${t.slice(0,-1).join(', ')}, dan ${t[t.length-1]}`};
+const nav=(p,jk)=>`aside nav [data-p=${p}]${jk?`[data-jk=${jk}]`:''}`;
+function keadaan(){
+ const L=[],kini=new Date(),th=kini.getFullYear(),bln=kini.getMonth()+1,ringkas=[`Tanggal hari ini: ${kini.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}`];
+ for(const[jk,p,sebut,penerima,nama,izinSet]of LAYANAN){
+  const lihat=['daftar','bap','kw','ringkasan'].some(x=>bolehMenu(p+x));if(!lihat&&!bolehMenu(izinSet))continue;
+  const s=(jk==='satpam'?db.ta:db.taK||{})?.[th];
+  if(!(s?.spk&&s.total>0)){
+   const bisa=bolehMenu(izinSet);ringkas.push(`${nama} ${th}: data kontrak belum diisi.`);
+   L.push({id:`kontrak-${jk}-${th}`,mood:'cemas',teks:`Data kontrak ${nama} ${th} belum diisi, jadi BAP belum bisa dibuat.`+(bisa?'':' Minta admin mengisinya, ya.'),
+    aksi:bisa?['Isi sekarang',()=>bukaSetting(jk==='satpam'?'satpam':'kebersihan',th)]:null,sasar:[nav('setup'),'#menu']});continue}
+  if(!lihat)continue;
+  const list=(db.bapSemua||db.bap).filter(b=>(b.jk||'satpam')===jk&&tahunKontrak(b.cfg)===String(th));
+  const isi=new Set(list.flatMap(b=>Array.from({length:b.jml},(_,i)=>b.bulan+i))),bayar=list.reduce((n,b)=>n+b.nilai,0);
+  const kurang=Array.from({length:bln},(_,i)=>i+1).filter(m=>!isi.has(m)),nm=kurang.map(m=>BLN[m-1]);
+  ringkas.push(`${nama} ${th}: nilai kontrak Rp ${rp(s.total)}, sudah dibayar Rp ${rp(bayar)}, sisa Rp ${rp(s.total-bayar)}. Bulan tanpa BAP sampai sekarang: ${nm.join(', ')||'tidak ada'}.`);
+  if(kurang.length){
+   const bisa=bolehMenu(p+'bap');
+   L.push({id:`bap-${jk}-${th}-${kurang.join('.')}`,mood:'panik',jk,
+    teks:`Gaji ${sebut} ${daftarBulan(kurang)} belum dikerjain! `+(bisa?`Buruan kerjain sekarang biar ${penerima} bisa gajian!`:'Tolong ingatkan petugas yang membuat BAP, ya.'),
+    aksi:bisa?['Buat BAP',()=>buatBap(jk,th,kurang[0])]:null,sasar:[`#bulan [data-bulan="${kurang[0]}"]`,nav('bap',jk),nav('daftar',jk),`[data-ke][data-jk=${jk}]`,'#menu']});
+   const belum=12-isi.size,perlu=Math.round(bulanan(s)*belum);
+   if(perlu>s.total-bayar+1)L.push({id:`dana-${jk}-${th}`,mood:'cemas',teks:`Awas, sisa anggaran ${nama} Rp ${rp(s.total-bayar)} tidak cukup untuk ${belum} bulan yang belum dibayar (perlu Rp ${rp(perlu)}).`,
+    aksi:['Lihat daftar',()=>keMenu('daftar',jk,th)],sasar:[nav('daftar',jk),'#ringkas','#menu']});
+  }
+  // Menjelang ganti tahun
+  if(bln===12&&bolehMenu(izinSet)&&!(jk==='satpam'?db.ta:db.taK||{})?.[th+1])
+   L.push({id:`ta-${jk}-${th+1}`,mood:'cemas',teks:`Sebentar lagi ganti tahun! Data kontrak ${nama} ${th+1} belum disiapkan.`,aksi:['Buka Pengaturan',()=>bukaSetting(jk==='satpam'?'satpam':'kebersihan',th)],sasar:[nav('setup'),'#menu']});
+ }
+ if(bolehMenu('s_ttd')&&!db.opsi.some(o=>o.jenis==='ttd'))
+  L.push({id:'ttd',mood:'cemas',teks:'Daftar penandatangan masih kosong. Isi dulu supaya dokumen lengkap.',aksi:['Isi sekarang',()=>bukaSetting('ttd')],sasar:[nav('setup'),'#menu']});
+ if(bolehMenu('s_cv')&&bolehMenu('buat')&&!db.opsi.some(o=>o.jenis==='cv'&&o.nama!=='NAMA CV'))
+  L.push({id:'cv',mood:'cemas',teks:'Daftar CV belum diisi, STS belum bisa dibuat dengan benar.',aksi:['Isi sekarang',()=>bukaSetting('cv')],sasar:[nav('setup'),'#menu']});
+ if(bolehMenu('arsip')||bolehMenu('buat'))ringkas.push(`STS tahun ${th}: ${db.sts.filter(d=>String(d.tahun)===String(th)).length} dokumen.`);
+ return{L,ringkas};
+}
+
+/* --- tindakan tombol --- */
+function aktifkanTA(t){if(db.ta[t]){taAktif=String(t);pilihTA(t)}}
+function keMenu(p,jk,th){const b=$m(nav(p,jk));if(!b)return false;const lama=taAktif;aktifkanTA(th);b.click();
+ if(!b.classList.contains('on')){aktifkanTA(lama);return false} // dibatalkan karena ada isian belum disimpan
+ if(innerWidth<860)document.body.classList.add('hide');return true}
+function buatBap(jk,th,bulan){
+ if(!keMenu('bap',jk,th))return;
+ P.bap.elements.bulan.value=bulan;otomatis();tampilBap();
+ ucap({mood:'senang',teks:`Sip! Bulan ${BLN[bulan-1]} sudah saya pilihkan. Isi nomor urut dan tanggal BAP, lalu tekan Simpan BAP.`,sasar:['#fb [name=urut]']});
+}
+function bukaSetting(t,th){
+ const b=$m(nav('setup'));if(!b)return;b.click();if(!b.classList.contains('on'))return;
+ if(th){aktifkanTA(th)}tab=t;setup();if(innerWidth<860)document.body.classList.add('hide');
+ ucap({mood:'senang',teks:'Di sini tempatnya. Lengkapi isiannya lalu simpan.',sasar:['#setup .isi']});
+}
+
+/* --- posisi dan gerak --- */
+let sasar=null,rumah=null,digeser=false;
+const ukuran=()=>({w:mk.offsetWidth||110,h:mk.offsetHeight||104});
+const jepit=(x,y)=>{const{w,h}=ukuran();return{x:Math.max(4,Math.min(x,innerWidth-w-4)),y:Math.max(4,Math.min(y,innerHeight-h-4))}};
+const posRumah=()=>jepit(rumah?rumah.x*innerWidth:innerWidth,rumah?rumah.y*innerHeight:innerHeight);
+function pindah(x,y){
+ if(mk.style.left&&Math.hypot(x-parseFloat(mk.style.left),y-parseFloat(mk.style.top))>30){mk.classList.add('terbang');clearTimeout(pindah.t);pindah.t=setTimeout(()=>mk.classList.remove('terbang'),750)}
+ mk.style.left=x+'px';mk.style.top=y+'px';
+}
+let tandai=null;
+function sorotSasaran(el){if(tandai===el)return;tandai?.classList.remove('mk-sasaran');tandai=el;el?.classList.add('mk-sasaran')}
+function letakkan(){
+ if(mk.hidden)return;
+ const el=!balon.hidden&&sasar?sasar.map($m).find(tampak):null;
+ sorotSasaran(el);
+ const{w,h}=ukuran();let p=posRumah();
+ if(el){
+  const r=el.getBoundingClientRect(),cy=r.top+r.height/2-h*.6;
+  p=r.right+w+10<innerWidth?jepit(r.right+10,cy):r.left-w-10>0?jepit(r.left-w-10,cy):jepit(r.right-w,r.bottom+8);
+ }
+ pindah(p.x,p.y);
+ if(el){ // arahkan lengan dari bahu ke tengah sasaran
+  const r=el.getBoundingClientRect(),skala=w/160,tx=r.left+r.width/2,kiri=tx<p.x+w/2;
+  const bx=kiri?24:76,sx=p.x+(bx+30)*skala,sy=p.y+76*skala;
+  const sudut=Math.atan2(r.top+r.height/2-sy,tx-sx)*180/Math.PI;
+  lengan.setAttribute('transform',`translate(${bx} 76) rotate(${sudut.toFixed(1)})`);mk.dataset.tunjuk=kiri?'kiri':'kanan';
+ }else delete mk.dataset.tunjuk;
+ if(!balon.hidden)letakkanBalon(p,el);
+}
+function letakkanBalon(p,el){
+ const{w,h}=ukuran(),bw=balon.offsetWidth,bh=balon.offsetHeight,r=el?.getBoundingClientRect();
+ const calon=[[p.x+w/2-bw/2,p.y-bh-8],[p.x+w/2-bw/2,p.y+h+8],[p.x+w+8,p.y+h-bh],[p.x-bw-8,p.y+h-bh]]
+  .map(([x,y])=>[Math.max(8,Math.min(x,innerWidth-bw-8)),Math.max(8,Math.min(y,innerHeight-bh-8))]);
+ const tabrak=([x,y],a)=>a&&x<a.right&&x+bw>a.left&&y<a.bottom&&y+bh>a.top,badan={left:p.x,right:p.x+w,top:p.y,bottom:p.y+h};
+ const[x,y]=calon.find(c=>!tabrak(c,r)&&!tabrak(c,badan))||calon.find(c=>!tabrak(c,r))||calon[0];
+ balon.style.left=x+'px';balon.style.top=y+'px';
+}
+
+/* --- balon bicara --- */
+let kini=null,sibuk=false,diamSejak=Date.now();
+function tombol(label,fn,utama){const b=document.createElement('button');b.type='button';b.textContent=label;if(utama)b.className='pri';b.onclick=fn;return b}
+function ucap(pesan,daftar=[]){
+ kini=pesan;sasar=pesan.sasar||null;rasa(pesan.mood);diamSejak=Date.now();
+ $m('#mk-teks').textContent=pesan.teks;
+ $m('#mk-daftar').replaceChildren(...daftar.map(d=>{const li=document.createElement('li');li.append(tombol(d.teks,()=>ucap(d)));return li}));
+ const aksi=[];
+ if(pesan.aksi)aksi.push(tombol(pesan.aksi[0],()=>{tutup();pesan.aksi[1]()},true));
+ if(pesan.id)aksi.push(tombol('Nanti Aja',()=>nanti(pesan.id)));
+ $m('#mk-aksi').replaceChildren(...aksi);
+ $m('#mk-tanya').hidden=!db.ai;
+ balon.hidden=false;letakkan();
+ // Petunjuk singkat (tanpa tombol) menutup sendiri
+ if(!pesan.id&&!pesan.aksi&&pesan.sasar)setTimeout(()=>{if(kini===pesan)tutup()},8000);
+}
+function tutup(){balon.hidden=true;sasar=null;kini=null;letakkan()}
+function nanti(id){
+ simpan('tunda',{...ambil('tunda',{}),[id]:Date.now()+TUNDA});
+ $m('#mk-aksi').replaceChildren();$m('#mk-daftar').replaceChildren();$m('#mk-tanya').hidden=true;
+ $m('#mk-teks').textContent='Oke deh… nanti saya ingatkan lagi, ya.';sasar=null;kini={};rasa('sedih');letakkan();
+ const k=kini;setTimeout(()=>{if(kini===k)tutup()},2500);
+}
+function panel(){
+ const{L}=keadaan();
+ if(!L.length)return ucap({mood:'senang',teks:'Semua aman! Tidak ada pekerjaan yang tertinggal sampai bulan ini.'},[]);
+ ucap(L[0],L.slice(1));
+ $m('#mk-aksi').append(tombol('Sembunyikan saya',()=>{simpan('mati',true);tutup()}));letakkan();
+}
+
+/* --- interaksi --- */
+let tarik=null;
+const badan=$m('#mk-badan');
+badan.addEventListener('pointerdown',e=>{tarik={x:e.clientX,y:e.clientY,l:mk.offsetLeft,t:mk.offsetTop,gerak:false};badan.setPointerCapture(e.pointerId)});
+badan.addEventListener('pointermove',e=>{if(!tarik)return;const dx=e.clientX-tarik.x,dy=e.clientY-tarik.y;if(!tarik.gerak&&Math.hypot(dx,dy)<6)return;
+ if(!tarik.gerak){tarik.gerak=true;tutup();mk.classList.add('ditarik')}const p=jepit(tarik.l+dx,tarik.t+dy);mk.style.left=p.x+'px';mk.style.top=p.y+'px'});
+badan.addEventListener('pointerup',()=>{if(!tarik)return;digeser=tarik.gerak;tarik=null;mk.classList.remove('ditarik');
+ if(digeser){rumah={x:mk.offsetLeft/innerWidth,y:mk.offsetTop/innerHeight};simpan('rumah',rumah)}});
+badan.addEventListener('pointercancel',()=>{tarik=null;mk.classList.remove('ditarik')});
+badan.onclick=()=>{if(digeser){digeser=false;return}balon.hidden?panel():tutup()};
+$m('#mk-tutup').onclick=tutup;
+document.addEventListener('keydown',e=>{if(e.key==='Escape')tutup()});
+// Mata mengikuti kursor
+let rafMata=0;
+document.addEventListener('pointermove',e=>{diamSejak=Date.now();if(rafMata)return;rafMata=requestAnimationFrame(()=>{rafMata=0;const r=mk.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy)||1;
+ mk.querySelector('.mata').style.translate=`${dx/d*3}px ${dy/d*2}px`})},{passive:true});
+document.addEventListener('focusin',e=>{if(e.target.closest('main input,main select,main textarea'))tutup()});
+// Saat pengguna mengetik atau pindah menu sendiri, maskot menyingkir
+document.addEventListener('input',e=>{diamSejak=Date.now();if(e.isTrusted&&!balon.contains(e.target))tutup()});
+document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest('aside nav button,[data-ke]'))tutup()});
+
+$m('#mk-tanya').onsubmit=async e=>{e.preventDefault();
+ const input=e.target.elements.tanya,q=input.value.trim();if(!q||sibuk)return;
+ sibuk=true;input.value='';const{ringkas,L}=keadaan();
+ ucap({mood:'pikir',teks:'Sebentar, saya pikirkan…'});
+ const giliran=kini;
+ try{
+  const r=await fetch('/api/asisten',{method:'POST',body:JSON.stringify({tanya:q,konteks:[...ringkas,...L.map(x=>'Perlu dikerjakan: '+x.teks)].join('\n')})});
+  const j=await r.json().catch(()=>({error:'Server tidak merespons'}));
+  if(kini===giliran)ucap(r.ok?{mood:'senang',teks:j.jawab}:{mood:'sedih',teks:j.error});
+ }catch{if(kini===giliran)ucap({mood:'sedih',teks:'Koneksi bermasalah. Coba lagi, ya.'})}
+ finally{sibuk=false}};
+
+/* --- tombol nyalakan/matikan di menu --- */
+const saklar=document.createElement('button');saklar.type='button';saklar.id='mk-saklar';saklar.textContent='Tampilkan maskot';saklar.hidden=true;
+$m('#akun').before(saklar);
+saklar.onclick=()=>{simpan('mati',false);simpan('tunda',{});sudah='';periksa();panel()};
+
+/* --- pemantau --- */
+let user=null,sudah='',mulai=0;
+function periksa(){
+ const siap=!document.body.classList.contains('luar')&&typeof db!=='undefined'&&db?.menu&&db.user&&taAktif;
+ if(!siap){mk.hidden=balon.hidden=true;sorotSasaran(null);user=null;sudah='';return}
+ if(user!==db.user){user=db.user;rumah=ambil('rumah',null);mulai=Date.now();sudah='';tutup()}
+ const mati=ambil('mati',false);saklar.hidden=!mati;
+ // Menyingkir selama panduan atau pratinjau diperbesar
+ if(mati||$m('#sorot')||$m('.besar')){mk.hidden=balon.hidden=true;sorotSasaran(null);mulai=Date.now();return}
+ mk.hidden=false;
+ const tunda=ambil('tunda',{}),{L}=keadaan(),aktif=L.filter(x=>!(tunda[x.id]>Date.now()));
+ const angka=$m('#mk-angka');angka.textContent=L.length;angka.hidden=!L.length;
+ if(balon.hidden&&!sibuk)rasa(aktif.length?aktif[0].mood:L.length?'sedih':Date.now()-diamSejak>90e3?'tidur':'senang');
+ // Muncul sendiri hanya bila ada pengingat baru, dan tidak saat pengguna sedang mengisi
+ const sedangIsi=/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName),baru=aktif[0];
+ const halaman=$m('aside nav button.on')?.dataset.p;
+ if(['beranda','daftar'].includes(halaman)&&baru&&baru.id!==sudah&&balon.hidden&&!sedangIsi&&Date.now()-mulai>1800){sudah=baru.id;ucap(baru)}
+ // Pengingat yang sudah dikerjakan hilang sendiri
+ if(!balon.hidden&&kini?.id&&!L.some(x=>x.id===kini.id))ucap({mood:'senang',teks:'Mantap! Yang satu itu sudah beres.'});
+ letakkan();
+}
+setInterval(periksa,700);
+addEventListener('resize',letakkan);addEventListener('scroll',letakkan,{passive:true,capture:true});
+})();

@@ -46,7 +46,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('click',e=>{if(e.target.closest('aside nav button,#akun,#panduan,[data-tab],[data-ke],[data-bulan],#bapBaru,#baru,#tambahBap,[data-isi]')&&!lanjut())tolak(e)},true);
 document.addEventListener('change',e=>{if(e.target.id==='ta'&&!lanjut()){e.target.value=taAktif;tolak(e)}},true);
 addEventListener('beforeunload',e=>{if(masih())e.preventDefault()});
-const asli=fetch;window.fetch=async(u,o)=>{const r=await asli(u,o);if(r.ok&&o?.method&&o.method!=='GET')kotor=null;return r};
+const asli=fetch;window.fetch=async(u,o)=>{const r=await asli(u,o);if(r.ok&&o?.method&&o.method!=='GET'&&u!=='/api/asisten')kotor=null;return r};
 
 // Pesan di bawah kolom
 function keliru(el,pesan){

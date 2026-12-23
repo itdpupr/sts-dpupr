@@ -1,5 +1,5 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GASPOL — E-Payment</title><link rel="icon" href="logo.svg">
+<title>GASPOL</title><link rel="icon" href="logo.svg">
 <link href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Arimo:ital,wght@0,400;0,700;1,400;1,700&family=Archivo+Narrow:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#14303a;--muted:#5d747c;--accent:#0f6e6a;--line:#d5e0e2}
@@ -119,7 +119,7 @@ aside{overflow:auto}nav summary{cursor:pointer;font-weight:800;padding:8px 6px;f
 @media(max-width:1000px){.dua{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.form{grid-template-columns:1fr}}
 @media print{#print>svg{break-after:page}#print>svg:last-child{break-after:auto}}
-</style><link rel="stylesheet" href="tema.css"></head><body class="luar">
+</style><link rel="stylesheet" href="tema.css"><link rel="stylesheet" href="maskot.css"></head><body class="luar">
 <aside class="glass"><b class="brand"><img src="logo.svg" alt="">GASPOL</b><nav>
 <button data-p="beranda">Beranda</button>
 <details open><summary>Surat Tanda Setoran</summary><button data-p="buat">STS</button><button data-p="arsip">Arsip STS</button></details>
@@ -312,13 +312,18 @@ const sama=(nama,nip)=>String(nip||'').replace(/\D/g,'')||String(nama||'').toLow
 const muat=async()=>{db=await api('data');for(const o of db.opsi.filter(o=>o.jenis==='ttd')){const x=orang(o);if(PERAN[x.jabatan]&&!db.opsi.some(p=>p.jenis===PERAN[x.jabatan]&&sama(p.nama,p.info)===sama(o.nama,x.nip)))db.opsi.push({jenis:PERAN[x.jabatan],nama:o.nama,info:x.nip})}pilihTA(taAktif);arsip();setup();hak();luar(false)};
 const PENCAIRAN={daftar:'Daftar BAP',bap:'Buat BAP',kw:'Kwitansi',ringkasan:'Ringkasan Kontrak'};
 const kunciMenu=(p,jk)=>(jk==='bersih'&&p in PENCAIRAN?'k_':'')+p;
-const LAYANAN={'Surat Tanda Setoran':{buat:'STS',arsip:'Arsip STS'},'Pencairan Tenaga Keamanan':PENCAIRAN,'Pencairan Tenaga Kebersihan':Object.fromEntries(Object.entries(PENCAIRAN).map(([k,l])=>['k_'+k,l])),'Lainnya':{setup:'Pengaturan'}};
+const LAYANAN={'Surat Tanda Setoran':{buat:'STS',arsip:'Arsip STS'},'Pencairan Tenaga Keamanan':PENCAIRAN,'Pencairan Tenaga Kebersihan':Object.fromEntries(Object.entries(PENCAIRAN).map(([k,l])=>['k_'+k,l])),'Pengaturan':{s_rekening:'No. Rekening',s_keterangan:'Keterangan',s_pekerjaan:'Pekerjaan',s_cv:'Nama CV',s_tahun:'Tahun STS',s_ttd:'Penandatangan',s_satpam:'BAP Keamanan',s_kwitansi:'Kwitansi Keamanan',s_kebersihan:'BAP Kebersihan',s_kwitansi_k:'Kwitansi Kebersihan',s_akun:'Akun Pengguna'}};
+// Admin selain akun utama hanya bisa memberikan izin yang ia miliki.
+const punya=k=>db.user==='admin'||db.menu.includes(k);
 const MENU=Object.assign({},...Object.values(LAYANAN));
+
 const bolehMenu=k=>k==='beranda'||!db.menu||db.menu.includes(k);
-const centang=(pilih,peran)=>`<div class="lebar akses">${Object.entries(LAYANAN).map(([g,isi])=>`<fieldset><legend><label><input type="checkbox" data-grup${Object.keys(isi).every(k=>pilih.includes(k))?' checked':''}${g==='Lainnya'&&peran!=='admin'?' disabled':''}>${g}</label></legend>${Object.entries(isi).map(([k,l])=>`<label><input type="checkbox" name="menu" value="${k}"${pilih.includes(k)?' checked':''}${k==='setup'&&peran!=='admin'?' disabled':''}>${l}</label>`).join('')}</fieldset>`).join('')}</div>`;
+const centang=(pilih,peran)=>`<div class="lebar akses">${Object.entries(LAYANAN).map(([g,isi])=>`<fieldset><legend><label><input type="checkbox" data-grup${Object.keys(isi).every(k=>pilih.includes(k))?' checked':''}${(g==='Pengaturan'&&peran!=='admin')||!Object.keys(isi).every(punya)?' disabled':''}>${g}</label></legend>${Object.entries(isi).map(([k,l])=>`<label><input type="checkbox" name="menu" value="${k}"${pilih.includes(k)?' checked':''}${(k.startsWith('s_')&&peran!=='admin')||!punya(k)?' disabled':''}>${l}</label>`).join('')}</fieldset>`).join('')}</div>`;
 function setupAkun(){
- const kartu=a=>{const utama=a.user==='admin';return`<form class="card form profil" data-user="${esc(a.user)}"><h2>${esc(a.user)} (${esc(a.peran)})</h2><label class="lebar">Nama<input name="nama" maxlength="60" value="${esc(a.nama)}"></label>${utama?'<p class="lebar">Akun utama selalu dapat mengakses semua menu.</p>':centang(a.menu,a.peran)}<div class="aksi"><button class="pri">Simpan akun</button>${['admin','petugas',db.user].includes(a.user)?'':`<button type="button" data-akun="${esc(a.user)}">Hapus</button>`}</div></form>`};
- return`<form id="fa" class="card form"><h2>Tambah akun</h2><label>Nama<input name="lengkap" required maxlength="60"></label><label>Username<input name="nama" required pattern="[A-Za-z]{3,20}" title="3–20 huruf" autocomplete="off"></label><label>Password (minimal 8 karakter)<input name="pass" type="password" required minlength="8" autocomplete="new-password"></label><label>Peran<select name="peran"><option value="petugas">Petugas</option><option value="admin">Admin</option></select></label>${centang(Object.keys(MENU).filter(k=>k!=='setup'),'petugas')}<div class="aksi"><button class="pri">Tambah akun</button></div></form>${db.akun.map(kartu).join('')}`;
+ const kartu=a=>{const utama=a.user==='admin';
+  if(db.user!=='admin'&&(utama||a.menu.some(k=>k!=='setup'&&!punya(k))))return`<div class="card"><h2>${esc(a.user)} (${esc(a.peran)})</h2><p>Hak akses akun ini lebih luas dari akun Anda, jadi tidak bisa diubah dari sini.</p></div>`;
+  return`<form class="card form profil" data-user="${esc(a.user)}"><h2>${esc(a.user)} (${esc(a.peran)})</h2><label class="lebar">Nama<input name="nama" maxlength="60" value="${esc(a.nama)}"></label>${utama?'<p class="lebar">Akun utama selalu dapat mengakses semua menu.</p>':centang(a.menu,a.peran)}<div class="aksi"><button class="pri">Simpan akun</button>${['admin','petugas',db.user].includes(a.user)?'':`<button type="button" data-akun="${esc(a.user)}">Hapus</button>`}</div></form>`};
+ return`<form id="fa" class="card form"><h2>Tambah akun</h2><label>Nama<input name="lengkap" required maxlength="60"></label><label>Username<input name="nama" required pattern="[A-Za-z]{3,20}" title="3–20 huruf" autocomplete="off"></label><label>Password (minimal 8 karakter)<input name="pass" type="password" required minlength="8" autocomplete="new-password"></label><label>Peran<select name="peran"><option value="petugas">Petugas</option><option value="admin">Admin</option></select></label>${centang(Object.keys(MENU).filter(k=>!k.startsWith('s_')&&punya(k)),'petugas')}<div class="aksi"><button class="pri">Tambah akun</button></div></form>${db.akun.map(kartu).join('')}`;
 }
 function hak(){
  document.querySelectorAll('aside nav button[data-p]').forEach(b=>b.hidden=!bolehMenu(kunciMenu(b.dataset.p,b.dataset.jk)));
@@ -368,7 +373,11 @@ let tab='rekening';
 const GRUP={'Surat Tanda Setoran':['rekening','keterangan','pekerjaan','cv','tahun'],'Penandatangan':['ttd'],'Tenaga Keamanan':['satpam','kwitansi'],'Tenaga Kebersihan':['kebersihan','kwitansi_k'],'Akun':['akun']};
 const NAMA={ttd:'Penandatangan',satpam:'BAP Keamanan',kebersihan:'BAP Kebersihan',kwitansi:'Kwitansi Keamanan',kwitansi_k:'Kwitansi Kebersihan',akun:'Akun Pengguna'};
 function setup(){
- const menu=`<nav class="grup card" aria-label="Kategori pengaturan">${Object.entries(GRUP).map(([g,l])=>`<div><h3>${g}</h3>${l.map(j=>`<button type="button" data-tab="${j}" class="${j===tab?'pri':''}">${NAMA[j]||JENIS[j][0]}</button>`).join('')}</div>`).join('')}</nav>`;
+ // Hanya halaman Pengaturan yang diizinkan yang ditampilkan.
+ const grup=Object.entries(GRUP).map(([g,l])=>[g,l.filter(j=>bolehMenu('s_'+j))]).filter(([,l])=>l.length),boleh=grup.flatMap(([,l])=>l);
+ if(!boleh.length){$('#setup').innerHTML='';return}
+ if(!boleh.includes(tab))tab=boleh[0];
+ const menu=`<nav class="grup card" aria-label="Kategori pengaturan">${grup.map(([g,l])=>`<div><h3>${g}</h3>${l.map(j=>`<button type="button" data-tab="${j}" class="${j===tab?'pri':''}">${NAMA[j]||JENIS[j][0]}</button>`).join('')}</div>`).join('')}</nav>`;
  let isi;
  if(tab==='satpam'||tab==='kebersihan')isi=db.setelan.ta?setupPencairan(tab):'';
  else if(tab==='ttd')isi=setupTtd();
@@ -382,8 +391,8 @@ function setup(){
 $('#setup').addEventListener('submit',async e=>{const f=e.target,profil=f.classList.contains('profil');if(f.id!=='fa'&&!profil)return;e.preventDefault();
  const data=new FormData(f),isi={...Object.fromEntries(data),menu:data.getAll('menu')};
  await api(profil?'profil':'akun','POST',profil?{...isi,user:f.dataset.user}:isi);await muat();say(profil?'Akun disimpan':'Akun ditambahkan')});
-$('#setup').addEventListener('change',e=>{if(e.target.name==='peran'){e.target.form.querySelectorAll('[value=setup]').forEach(c=>{const g=c.closest('fieldset').querySelector('[data-grup]');c.disabled=g.disabled=e.target.value!=='admin';c.checked=g.checked=!c.disabled})}
- const k=e.target.closest('.akses fieldset');if(k){const g=k.querySelector('[data-grup]'),l=[...k.querySelectorAll('[name=menu]')];if(e.target===g)l.forEach(c=>c.checked=g.checked);else g.checked=l.every(c=>c.checked)}});
+$('#setup').addEventListener('change',e=>{if(e.target.name==='peran'){const admin=e.target.value==='admin',l=[...e.target.form.querySelectorAll('[value^=s_]')];l.forEach(c=>{c.disabled=!admin||!punya(c.value);c.checked=!c.disabled});const g=l[0]?.closest('fieldset').querySelector('[data-grup]');if(g){g.disabled=!admin||!l.every(c=>punya(c.value));g.checked=l.every(c=>c.checked)}}
+ const k=e.target.closest('.akses fieldset');if(k){const g=k.querySelector('[data-grup]'),l=[...k.querySelectorAll('[name=menu]')];if(e.target===g)l.forEach(c=>{if(!c.disabled)c.checked=g.checked});else g.checked=l.every(c=>c.checked)}});
 $('#setup').addEventListener('click',async e=>{const n=e.target.dataset.akun;if(!n||!confirm(`Hapus akun ${n}?`))return;
  await api('akun/'+n,'DELETE');await muat();say('Akun dihapus')});
 function setupTtd(){
@@ -438,7 +447,7 @@ if(innerWidth<860)document.body.classList.add('hide');
 document.querySelectorAll('[data-ke]').forEach(b=>b.onclick=()=>$(`aside nav [data-p=${b.dataset.ke}]${b.dataset.jk?`[data-jk=${b.dataset.jk}]`:''}`).click());
 $('#preview').onclick=e=>e.currentTarget.classList.toggle('besar');
 </script><script src="pencairan.js"></script>
-<script src="bantuan.js"></script><script src="tambahan.js"></script><script>
+<script src="bantuan.js"></script><script src="tambahan.js"></script><script src="maskot.js"></script><script>
 document.fonts.load('9.2px Carlito').then(()=>tampil()).catch(()=>{});
 buka('beranda');muat().then(()=>isi(),()=>{});
 </script>
