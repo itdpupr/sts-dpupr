@@ -27,8 +27,18 @@
 #mk[data-mood=tidur] .mata ellipse{animation:none;transform:scaleY(.12)}#mk[data-mood=tidur] .z{opacity:1;animation:mk-apung 2s infinite}
 #mk[data-mood=senang] .santai-kanan{transform-origin:78px 76px;animation:mk-lambai 6s ease-in-out infinite}
 #mk-angka{position:absolute;top:8px;right:14px;min-width:22px;height:22px;border-radius:11px;background:#c0392b;color:#fff;font-weight:800;font-size:12px;display:grid;place-items:center;border:2px solid #fff}
-#mk-balon{position:fixed;z-index:901;width:min(310px,calc(100vw - 16px));max-height:min(420px,70vh);overflow:auto;background:#fff;color:#14213d;border:2px solid #14213d;border-radius:16px;padding:14px 16px;box-shadow:0 14px 36px #14213d40;animation:mk-muncul .25s ease;transition:left .5s,top .5s}
-#mk-teks{margin:0 28px 10px 0;line-height:1.5;font-weight:600;white-space:pre-line;overflow-wrap:anywhere}
+#mk-balon{position:fixed;z-index:901;display:flex;flex-direction:column;width:min(330px,calc(100vw - 48px));max-height:min(480px,calc(100vh - 40px));overflow:auto;background:#fff;color:#14213d;border:2px solid #14213d;border-radius:18px;padding:16px;box-shadow:0 14px 36px #14213d40;animation:mk-muncul .25s ease;transition:left .5s,top .5s}
+#mk-balon>*{flex-shrink:0}
+#mk-teks{margin:0 30px 10px 0;line-height:1.55;font-weight:600;white-space:pre-line;overflow-wrap:anywhere}
+/* Obrolan: daftar chat digulir sendiri, kolom ketik tetap di bawah */
+#mk-balon.obrolan #mk-teks{flex:0 1 auto;min-height:60px;overflow-y:auto;margin:28px 0 0;padding-right:6px;display:flex;flex-direction:column;gap:10px;font-weight:400;scrollbar-width:thin}
+.mk-saya,.mk-dia{flex-shrink:0;max-width:88%;padding:9px 13px;border-radius:14px}
+.mk-saya{align-self:flex-end;background:#2446a8;color:#fff;border-bottom-right-radius:4px}
+.mk-dia{align-self:flex-start;background:#eef1f8;border-bottom-left-radius:4px}
+.mk-saya+.mk-dia{margin-top:-2px}.mk-dia+.mk-saya{margin-top:8px}
+#mk-chat,#mk-chat:hover,#mk-chat:active{position:absolute;left:2px;top:14px;z-index:1;display:grid;place-items:center;width:34px;height:34px;min-height:0;padding:0;border:2px solid #d9ad52;border-radius:50%;background:#14213d;box-shadow:0 4px 10px #14213d40;transform:none}
+#mk #mk-chat svg{width:18px;height:18px;fill:none;stroke:#f0d28c;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;filter:none}
+#mk-chat:hover{background:#2446a8}
 #mk-tutup{position:absolute;top:6px;right:6px;width:30px;min-height:30px;height:30px;padding:0;border:0;font-size:20px}
 #mk-aksi{display:flex;flex-wrap:wrap;gap:8px}#mk-aksi button{min-height:36px;padding:6px 14px}
 #mk-daftar{list-style:none;margin:0 0 10px;padding:0}#mk-daftar button{width:100%;text-align:left;font-weight:400;font-size:13px;margin-top:6px;background:#fff8e6;border-color:#e5b93c}
@@ -38,7 +48,7 @@
 /* Ruang di bawah agar tombol paling bawah tidak tertutup maskot; pesan toast dipindah ke tengah */
 body:not(.luar) main{padding-bottom:120px}
 #msg{right:auto;left:50%;transform:translateX(-50%);z-index:950}
-@media(max-width:600px){#mk{width:84px}#mk-angka{top:2px;right:8px}}
+@media(max-width:600px){#mk{width:84px}#mk-chat,#mk-chat:hover,#mk-chat:active{left:-4px;top:6px;width:30px;height:30px}#mk-angka{top:2px;right:8px}}
 @keyframes mk-apung{50%{translate:0 -5px}}
 @keyframes mk-panik{25%{translate:-3px -2px}75%{translate:3px 0}}
 @keyframes mk-kedip{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}

@@ -127,7 +127,7 @@ const tanyaGemini = async (env, user, req) => {
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
       signal: AbortSignal.timeout(20000),
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: 'Kamu "Si Gaspol", maskot asisten aplikasi administrasi GASPOL (STS, BAP, kwitansi). Jawab dalam bahasa Indonesia santai dan sopan, maksimal 3 kalimat, tanpa markdown. Gunakan hanya DATA SISTEM untuk angka dan status; bila tidak ada di data, katakan kamu belum tahu. Kamu tidak bisa mengubah data.' }] },
+        systemInstruction: { parts: [{ text: 'Kamu "Si Gaspol", maskot asisten aplikasi administrasi GASPOL (STS, BAP, kwitansi). Jawab dalam bahasa Indonesia santai dan sopan, maksimal 3 kalimat, tanpa markdown. Gunakan hanya DATA SISTEM untuk angka dan status; bila tidak ada di data, katakan kamu belum tahu. Kamu tidak bisa mengubah data dan tidak bisa mengatur pengingat. Fakta aplikasi: riwayat chat hanya ada selama halaman terbuka (tidak disimpan di database, hilang saat dimuat ulang atau logout); menutup chatbox tidak menghapusnya; tombol Nanti Aja menunda pengingat 2 jam. Jangan mengarang fitur, dan jangan menambahkan pengingat pekerjaan bila tidak ditanya.' }] },
         contents: [{ role: 'user', parts: [{ text: `DATA SISTEM:\n${String(konteks || '').slice(0, 2500)}\n\nPERTANYAAN: ${q}` }] }],
         generationConfig: { maxOutputTokens: 1024 }
       })

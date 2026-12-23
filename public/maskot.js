@@ -8,6 +8,7 @@ const tampak=el=>{if(!el||!el.getClientRects().length)return false;const r=el.ge
 
 document.body.insertAdjacentHTML('beforeend',`
 <div id="mk" data-mood="senang" hidden>
+ <button type="button" id="mk-chat" aria-label="Buka chat" title="Buka chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 10.5h.01M12 10.5h.01M16 10.5h.01"/></svg></button>
  <button type="button" id="mk-badan" aria-label="Si Gaspol, asisten. Klik untuk melihat keadaan sistem; bisa digeser.">
   <svg viewBox="-30 0 160 130" aria-hidden="true">
    <ellipse class="bayang" cx="50" cy="124" rx="26" ry="4"/>
@@ -32,7 +33,7 @@ document.body.insertAdjacentHTML('beforeend',`
 </div>
 <div id="mk-balon" role="dialog" aria-label="Pesan Si Gaspol" hidden>
  <button type="button" id="mk-tutup" aria-label="Tutup pesan">×</button>
- <p id="mk-teks" aria-live="polite"></p>
+ <div id="mk-teks" aria-live="polite"></div>
  <ul id="mk-daftar"></ul>
  <div id="mk-aksi"></div>
  <form id="mk-tanya"><input name="tanya" maxlength="300" placeholder="Tanya Si Gaspol…" aria-label="Tanya Si Gaspol" autocomplete="off"><button class="pri">Kirim</button></form>
@@ -106,7 +107,9 @@ function bukaSetting(t,th){
 /* --- posisi dan gerak --- */
 let sasar=null,rumah=null,digeser=false;
 const ukuran=()=>({w:mk.offsetWidth||110,h:mk.offsetHeight||104});
-const jepit=(x,y)=>{const{w,h}=ukuran();return{x:Math.max(4,Math.min(x,innerWidth-w-4)),y:Math.max(4,Math.min(y,innerHeight-h-4))}};
+const TEPI=20;
+const lebarLayar=()=>document.documentElement.clientWidth; // tidak termasuk scrollbar
+const jepit=(x,y)=>{const{w,h}=ukuran();return{x:Math.max(8,Math.min(x,lebarLayar()-w-TEPI)),y:Math.max(8,Math.min(y,innerHeight-h-12))}};
 const posRumah=()=>jepit(rumah?rumah.x*innerWidth:innerWidth,rumah?rumah.y*innerHeight:innerHeight);
 function pindah(x,y){
  if(mk.style.left&&Math.hypot(x-parseFloat(mk.style.left),y-parseFloat(mk.style.top))>30){mk.classList.add('terbang');clearTimeout(pindah.t);pindah.t=setTimeout(()=>mk.classList.remove('terbang'),750)}
@@ -118,7 +121,9 @@ function letakkan(){
  if(mk.hidden)return;
  const el=!balon.hidden&&sasar?sasar.map($m).find(tampak):null;
  sorotSasaran(el);
- const{w,h}=ukuran();let p=posRumah();
+ const{w,h}=ukuran();
+ // Mode chat: maskot diam di tempatnya sekarang
+ let p=kini?.diam&&mk.style.left?jepit(parseFloat(mk.style.left),parseFloat(mk.style.top)):posRumah();
  if(el){
   const r=el.getBoundingClientRect(),cy=r.top+r.height/2-h*.6;
   p=r.right+w+10<innerWidth?jepit(r.right+10,cy):r.left-w-10>0?jepit(r.left-w-10,cy):jepit(r.right-w,r.bottom+8);
@@ -135,7 +140,7 @@ function letakkan(){
 function letakkanBalon(p,el){
  const{w,h}=ukuran(),bw=balon.offsetWidth,bh=balon.offsetHeight,r=el?.getBoundingClientRect();
  const calon=[[p.x+w/2-bw/2,p.y-bh-8],[p.x+w/2-bw/2,p.y+h+8],[p.x+w+8,p.y+h-bh],[p.x-bw-8,p.y+h-bh]]
-  .map(([x,y])=>[Math.max(8,Math.min(x,innerWidth-bw-8)),Math.max(8,Math.min(y,innerHeight-bh-8))]);
+  .map(([x,y])=>[Math.max(12,Math.min(x,lebarLayar()-bw-TEPI)),Math.max(12,Math.min(y,innerHeight-bh-TEPI))]);
  const tabrak=([x,y],a)=>a&&x<a.right&&x+bw>a.left&&y<a.bottom&&y+bh>a.top,badan={left:p.x,right:p.x+w,top:p.y,bottom:p.y+h};
  const[x,y]=calon.find(c=>!tabrak(c,r)&&!tabrak(c,badan))||calon.find(c=>!tabrak(c,r))||calon[0];
  balon.style.left=x+'px';balon.style.top=y+'px';
@@ -145,16 +150,26 @@ function letakkanBalon(p,el){
 let obrolan=[];
 let kini=null,sibuk=false,diamSejak=Date.now();
 function tombol(label,fn,utama){const b=document.createElement('button');b.type='button';b.textContent=label;if(utama)b.className='pri';b.onclick=fn;return b}
+function gelembung(siapa,teks){const d=document.createElement('div');d.className='mk-'+siapa;d.textContent=teks;return d}
+function bukaChat(){
+ if(kini?.diam)return tutup();
+ if(obrolan.length)tampilObrolan(sibuk?'pikir':'senang');
+ else ucap({mood:'senang',teks:'Halo! Mau tanya apa?',diam:true});
+ $m('#mk-tanya input').focus();
+}
 function ucap(pesan,daftar=[]){
  kini=pesan;sasar=pesan.sasar||null;rasa(pesan.mood);diamSejak=Date.now();
- $m('#mk-teks').textContent=pesan.teks;
+ const kotak=$m('#mk-teks');
+ if(pesan.obrolan)kotak.replaceChildren(...obrolan.slice(-6).flatMap(o=>[gelembung('saya',o.q),gelembung('dia',o.a)]));
+ else kotak.textContent=pesan.teks;
  $m('#mk-daftar').replaceChildren(...daftar.map(d=>{const li=document.createElement('li');li.append(tombol(d.teks,()=>ucap(d)));return li}));
  const aksi=[];
  if(pesan.aksi)aksi.push(tombol(pesan.aksi[0],()=>{tutup();pesan.aksi[1]()},true));
  if(pesan.id)aksi.push(tombol('Nanti Aja',()=>nanti(pesan.id)));
  $m('#mk-aksi').replaceChildren(...aksi);
  $m('#mk-tanya').hidden=false;
- balon.hidden=false;letakkan();
+ balon.classList.toggle('obrolan',!!pesan.diam);
+ balon.hidden=false;letakkan();kotak.scrollTop=pesan.obrolan?kotak.scrollHeight:0;
  // Petunjuk singkat (tanpa tombol) menutup sendiri
  if(!pesan.id&&!pesan.aksi&&pesan.sasar)setTimeout(()=>{if(kini===pesan)tutup()},8000);
 }
@@ -183,6 +198,7 @@ badan.addEventListener('pointerup',()=>{if(!tarik)return;digeser=tarik.gerak;tar
 badan.addEventListener('pointercancel',()=>{tarik=null;mk.classList.remove('ditarik')});
 badan.onclick=()=>{if(digeser){digeser=false;return}balon.hidden?panel():tutup()};
 $m('#mk-tutup').onclick=tutup;
+$m('#mk-chat').onclick=bukaChat;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')tutup()});
 // Mata mengikuti kursor
 let rafMata=0;
@@ -193,9 +209,8 @@ document.addEventListener('focusin',e=>{if(e.target.closest('main input,main sel
 document.addEventListener('input',e=>{diamSejak=Date.now();if(e.isTrusted&&!balon.contains(e.target))tutup()});
 document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest('aside nav button,[data-ke]'))tutup()});
 
-// Chat: tiga tanya-jawab terakhir ditampilkan (hanya di memori, hilang saat halaman dimuat ulang)
-const teksObrolan=()=>obrolan.slice(-3).map(o=>`Anda: ${o.q}\nGaspol: ${o.a}`).join('\n\n');
-function tampilObrolan(mood){ucap({mood,teks:teksObrolan()});balon.scrollTop=balon.scrollHeight;$m('#mk-tanya input').focus()}
+// Chat: enam tanya-jawab terakhir (hanya di memori, hilang saat halaman dimuat ulang)
+function tampilObrolan(mood){ucap({mood,obrolan:true,diam:true});$m('#mk-tanya input').focus()}
 $m('#mk-tanya').onsubmit=async e=>{e.preventDefault();
  const input=e.target.elements.tanya,q=input.value.trim();if(!q||sibuk)return;
  input.value='';const o={q,a:'…'};obrolan.push(o);
