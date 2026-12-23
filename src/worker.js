@@ -49,7 +49,13 @@ INSERT INTO opsi(jenis,nama) SELECT 'jabatan',nama FROM d WHERE NOT EXISTS(SELEC
   `INSERT INTO opsi(jenis,nama,info) SELECT 'ttd',nama,json_object('nip',info,'jabatan',CASE jenis WHEN 'pa' THEN 'Pengguna Anggaran' ELSE 'Bendahara Pengeluaran' END) FROM opsi WHERE jenis IN('pa','bendahara')`,
   `DELETE FROM opsi WHERE jenis IN('pa','bendahara')`,
   'CREATE TABLE IF NOT EXISTS bap(id INTEGER PRIMARY KEY, data TEXT NOT NULL)',
-  'CREATE TABLE IF NOT EXISTS setelan(id INTEGER PRIMARY KEY, data TEXT NOT NULL)'];
+  'CREATE TABLE IF NOT EXISTS setelan(id INTEGER PRIMARY KEY, data TEXT NOT NULL)',
+  // Tahun STS mengikuti Tahun Anggaran, sekali per tahun. Yang sudah dibuat manual tidak digandakan,
+  // dan yang kemudian dihapus admin tidak dibuat lagi ('tahunauto' = sudah pernah diproses).
+  `INSERT INTO opsi(jenis,nama) SELECT 'tahun',CAST(id AS TEXT) FROM setelan WHERE id BETWEEN 2000 AND 2100
+AND CAST(id AS TEXT) NOT IN(SELECT nama FROM opsi WHERE jenis IN('tahun','tahunauto'))`,
+  `INSERT INTO opsi(jenis,nama) SELECT 'tahunauto',CAST(id AS TEXT) FROM setelan WHERE id BETWEEN 2000 AND 2100
+AND CAST(id AS TEXT) NOT IN(SELECT nama FROM opsi WHERE jenis='tahunauto')`];
 const TA_AWAL = 2026;
 const MENU = ['buat', 'arsip', 'daftar', 'bap', 'kw', 'ringkasan', 'k_daftar', 'k_bap', 'k_kw', 'k_ringkasan', 'setup'];
 const awalan = x => x?.jk === 'bersih' ? 'k_' : '';
