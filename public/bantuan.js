@@ -47,7 +47,7 @@ function tampilLangkah(){
 const maju=()=>{if(!tur)return;if(++tur.i>=tur.L.length)selesaiPanduan();else tampilLangkah()};
 function letakkan(){
  if(!tur)return;if(document.body.classList.contains('luar'))return selesaiPanduan(false);
- const{sorot,kotak}=tur,s=tur.L[tur.i][0],el=s&&q(s);
+ const{sorot,kotak}=tur,s=tur.L[tur.i][0],el=s&&q(s),lipat=el?.closest('aside details');if(lipat)lipat.open=true;
  if(s&&(!el||!el.getClientRects().length)){if(Date.now()-tur.t0>2500)maju();return}
  if(!el){sorot.style.cssText='left:50%;top:50%;width:0;height:0';kotak.style.left=(innerWidth-kotak.offsetWidth)/2+'px';kotak.style.top=(innerHeight-kotak.offsetHeight)/2+'px';return}
  if(!tur.digulir){el.scrollIntoView({block:'nearest'});tur.digulir=true}

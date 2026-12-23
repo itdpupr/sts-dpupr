@@ -82,3 +82,10 @@ aside nav button[data-jk=bersih].on{background:linear-gradient(90deg,#6fcf9b,#b5
 #bicara small{display:block;color:#5b6478}#bicara b{display:block;font-size:17px;margin:2px 0 6px}#bicara p{margin:0 0 12px;line-height:1.5}
 #bicara div{display:flex;justify-content:space-between;align-items:center;gap:10px}#bicara em{color:#2446a8;font-weight:700;font-style:normal}
 @media print{#sorot,#bicara,#petunjuk{display:none!important}}
+#pantau{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:18px}
+.info{border-left:5px solid #2446a8}.info[data-jk=bersih]{border-left-color:#1f8a5b}.info b{display:block;font-size:22px}.info progress{width:100%}
+.akhir{grid-column:1/-1}.akhir ul{list-style:none;margin:0;padding:0}.akhir li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.akhir li span:first-child{flex:1;min-width:180px}
+#bulan{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-bottom:16px}#bulan button{border:1px dashed #b9c0d4;background:#fff;font-weight:700}#bulan small{display:block;font-weight:400}#bulan .sudah{border:1px solid #1f8a5b;background:#e6f6ee}
+.keliru{border-color:#c0392b!important;background:#fff5f4}.pesan{display:block;color:#c0392b;font-weight:700;margin-top:2px}
+.intip{display:none}
+@media(max-width:1000px){.intip{display:block;width:100%;margin:8px 0}#pvbap:not(.tampil),#pvkw:not(.tampil),#pvrk:not(.tampil){display:none!important}}

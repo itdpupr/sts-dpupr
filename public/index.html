@@ -199,7 +199,15 @@ aside{overflow:auto}nav summary{cursor:pointer;font-weight:800;padding:8px 6px;f
 <section id="kw" class="dua"><form id="fk" class="card form">
  <label class="lebar">Ambil dari BAP<select name="bap"></select></label><p id="dariBap" class="lebar"></p>
  <p class="lebar">Nomor buku, tanggal, dan cek diatur di Pengaturan › Setting Kwitansi.</p>
- <div class="aksi"><button type="button" class="pri" id="kwCetak">Cetak / PDF</button><button type="button" id="kwPaket">Cetak paket (3 hal.)</button></div>
+ <label>No. Buku Kas Umum<input name="bku" type="text"></label>
+ <label>No. Buku Kas Pembantu<input name="bkp" type="text"></label>
+ <label>Tanggal buku<input name="tglBuku" type="date"></label>
+ <label>No. Buku<input name="buku" type="text"></label>
+ <label>Tanggal kwitansi<input name="tgl" type="date"></label>
+ <label>Cheque No.<input name="cheque" type="text"></label>
+ <label>Kontan<input name="kontan" type="text"></label>
+ <p class="lebar">Terisi dari Pengaturan. Ubah bila BAP ini berbeda, lalu Simpan.</p>
+ <div class="aksi"><button type="button" class="pri" id="kwCetak">Cetak / PDF</button><button type="button" id="kwSimpan">Simpan kwitansi</button><button type="button" id="kwPaket">Cetak paket (3 hal.)</button></div>
 </form><div id="pvkw" class="pv"></div></section>
 <section id="ringkasan" class="dua"><div class="card"><p>Terisi otomatis dari Pengaturan.</p>
 <label>Tanggal surat<input type="date" id="trk"></label><button class="pri" id="rkCetak">Cetak / PDF</button></div><div id="pvrk" class="pv"></div></section>
@@ -430,7 +438,7 @@ if(innerWidth<860)document.body.classList.add('hide');
 document.querySelectorAll('[data-ke]').forEach(b=>b.onclick=()=>$(`aside nav [data-p=${b.dataset.ke}]${b.dataset.jk?`[data-jk=${b.dataset.jk}]`:''}`).click());
 $('#preview').onclick=e=>e.currentTarget.classList.toggle('besar');
 </script><script src="pencairan.js"></script>
-<script src="bantuan.js"></script><script>
+<script src="bantuan.js"></script><script src="tambahan.js"></script><script>
 document.fonts.load('9.2px Carlito').then(()=>tampil()).catch(()=>{});
 buka('beranda');muat().then(()=>isi(),()=>{});
 </script>

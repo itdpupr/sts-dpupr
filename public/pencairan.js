@@ -129,7 +129,7 @@ function cfgForm(){
 }
 function bacaBap(){
  const F=P.bap.elements,cfg=cfgForm(),jml=Number(F.jml.value),bulan=Number(F.bulan.value);
- return{id:editBap?.id,urut:F.urut.value.trim(),tanggal:F.tanggal.value,bulan,jml,nilai:num(F.nilai.value),retensi:num(F.retensi.value),uangMuka:num(F.uangMuka.value),jk:JK,cfg,kw:editBap?.kw||{}};
+ return{id:editBap?.id,urut:F.urut.value.trim(),tanggal:F.tanggal.value,bulan,jml,nilai:num(F.nilai.value),retensi:num(F.retensi.value),uangMuka:num(F.uangMuka.value),jk:JK,cfg,kw:editBap?.kw||{},kwBap:editBap?.kwBap};
 }
 function masalah(b){
  if(!b.cfg.spk||!(b.cfg.total>0))return`Lengkapi dulu Pengaturan › BAP ${JK==='bersih'?'Kebersihan':'Keamanan'} untuk tahun ${taAktif}.`;
@@ -175,14 +175,14 @@ function isiKw(id){
  const b=list.find(x=>x.id==id)||list[0];idKw=b?.id;
  F.bap.innerHTML=list.map(x=>`<option value="${x.id}">${esc(namaBap(x))}</option>`).join('')||'<option value="">Buat BAP dulu</option>';
  F.bap.value=idKw??'';
+ const nilai=b?{...kwAwal(b),...b.kwBap}:{};for(const k of KW)F[k].value=nilai[k]||'';
  $('#dariBap').textContent=b?`Dari BAP: ${nomorBap(b)}, ${tgl(b.tanggal)}, Rp ${rp(b.nilai)}`:'';
  tampilKw();
 }
-function bacaKw(){
- const b=db.bap.find(x=>x.id===idKw);if(!b)return null;
- // Isian dari Setting Kwitansi tahun itu; bila belum pernah disimpan, pakai data lama di BAP.
- return{...b,kw:(JK==='bersih'?db.taK?.[tahunKontrak(b.cfg)]:db.ta[tahunKontrak(b.cfg)])?.kw||b.kw||{}};
-}
+const KW=['bku','bkp','tglBuku','buku','tgl','cheque','kontan'];
+const kwAwal=b=>(JK==='bersih'?db.taK?.[tahunKontrak(b.cfg)]:db.ta[tahunKontrak(b.cfg)])?.kw||b.kw||{};
+const kwIsian=()=>Object.fromEntries(KW.map(k=>[k,P.kw.elements[k].value]));
+function bacaKw(){const b=db.bap.find(x=>x.id===idKw);return b?{...b,kw:kwIsian()}:null}
 const tampilKw=()=>{const b=bacaKw();$('#pvkw').innerHTML=b?cetakanKwitansi(b):''};
 const tglRingkasan=()=>$('#trk').value;
 function tampilRingkasan(){$('#pvrk').innerHTML=cetakanRingkasan({...db.setelan,...penanda()},tglRingkasan())}
@@ -213,6 +213,10 @@ $('#tbap').onclick=async e=>{const t=e.target.closest('button'),a=t?.dataset.a,b
 $('#tambahBap').onclick=()=>{buka('bap');isiBap()};
 P.kw.oninput=e=>e.target.name==='bap'?isiKw(e.target.value):tampilKw();
 P.kw.onsubmit=e=>e.preventDefault();
+$('#kwSimpan').onclick=async()=>{const b=db.bap.find(x=>x.id===idKw);if(!b)return say('Buat BAP dulu');
+ // Hanya yang berbeda dari Pengaturan yang disimpan di BAP.
+ const awal=kwAwal(b),ubah=Object.fromEntries(Object.entries(kwIsian()).filter(([k,v])=>v!==(awal[k]||'')));
+ await api('kwitansi/'+b.id,'PUT',ubah);await muat();isiKw(b.id);say('Kwitansi disimpan')};
 $('#kwCetak').onclick=()=>{const b=bacaKw();b?cetakHalaman('Kwitansi '+periode(b),cetakanKwitansi(b)):say('Buat BAP dulu')};
 $('#kwPaket').onclick=()=>{const b=bacaKw();b?cetakHalaman('Pencairan '+periode(b),cetakanBap(b),cetakanKwitansi(b),cetakanRingkasan(b.cfg,b.tanggal)):say('Buat BAP dulu')};
 $('#trk').oninput=tampilRingkasan;
@@ -270,7 +274,7 @@ function setupKwitansi(jenis){
  const k=dataSet(jenis).kw||{},mati=db.admin?'':' disabled';
  const isian=[['bku','No. Buku Kas Umum'],['bkp','No. Buku Kas Pembantu'],['tglBuku','Tanggal buku','date'],['buku','No. Buku'],['tgl','Tanggal kwitansi','date'],['cheque','Cheque No.'],['kontan','Kontan']]
   .map(([n,l,t])=>`<label>${l}<input name="${n}" type="${t||'text'}" value="${esc(k[n])}"${mati}></label>`).join('');
- return`<form id="fkw" data-jenis="${jenis}" class="card form"><h2>Kwitansi ${jenis==='satpam'?'Keamanan':'Kebersihan'} · Tahun Anggaran ${taAktif}</h2><p class="lebar">Berlaku untuk semua kwitansi pada tahun ini. Ubah sebelum mencetak bila isinya berbeda tiap pembayaran.</p>${isian}<div class="aksi"><button class="pri">Simpan pengaturan</button></div></form>`;
+ return`<form id="fkw" data-jenis="${jenis}" class="card form"><h2>Kwitansi ${jenis==='satpam'?'Keamanan':'Kebersihan'} · Tahun Anggaran ${taAktif}</h2><p class="lebar">Menjadi isian awal semua kwitansi tahun ini. Bisa diubah per BAP di menu Kwitansi.</p>${isian}<div class="aksi"><button class="pri">Simpan pengaturan</button></div></form>`;
 }
 $('#setup').addEventListener('submit',async e=>{if(e.target.id!=='fkw')return;
  const jenis=e.target.dataset.jenis;

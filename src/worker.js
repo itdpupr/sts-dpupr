@@ -137,9 +137,18 @@ export default {
           bap: bap.results.map(r => ({ ...JSON.parse(r.data), id: r.id })).filter(x => boleh(...['daftar', 'bap', 'kw', 'ringkasan'].map(k => awalan(x) + k))), ta, taK });
       }
       // Hak akses menu diperiksa juga di server, bukan hanya disembunyikan di layar.
-      const perlu = { sts: m === 'DELETE' ? ['arsip'] : ['buat'], bap: m === 'DELETE' ? ['daftar', 'k_daftar'] : ['bap', 'k_bap'], opsi: ['setup'], setelan: ['setup'], akun: ['setup'], profil: ['setup'] }[res];
+      const perlu = { sts: m === 'DELETE' ? ['arsip'] : ['buat'], bap: m === 'DELETE' ? ['daftar', 'k_daftar'] : ['bap', 'k_bap'], opsi: ['setup'], setelan: ['setup'], akun: ['setup'], profil: ['setup'], kwitansi: ['kw', 'k_kw'] }[res];
       if (!perlu) return fail('Tidak ditemukan', 404);
       if (!boleh(...perlu)) return fail('Akun ini tidak punya akses ke menu tersebut', 403);
+      if (res === 'kwitansi') {
+        const lama = await run('SELECT data FROM bap WHERE id=?', id).first();
+        if (!lama || m !== 'PUT') return fail('Data tidak ditemukan', 404);
+        const data = JSON.parse(lama.data), isi = await req.json();
+        if (!boleh(awalan(data) + 'kw')) return fail('Akun ini tidak punya akses ke layanan tersebut', 403);
+        data.kwBap = Object.fromEntries(['bku', 'bkp', 'tglBuku', 'buku', 'tgl', 'cheque', 'kontan'].filter(k => k in isi).map(k => [k, String(isi[k]).slice(0, 60)]));
+        await run('UPDATE bap SET data=? WHERE id=?', JSON.stringify(data), id).run();
+        return json({});
+      }
       if (res === 'profil') {
         if (!admin) return fail('Login admin diperlukan', 401);
         const { user, nama, menu } = await req.json();
