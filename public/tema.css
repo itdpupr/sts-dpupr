@@ -98,3 +98,8 @@ aside nav>:not([hidden])~:not([hidden]){position:relative;margin-top:21px}
 aside nav>:not([hidden])~:not([hidden])::before{content:'';position:absolute;left:6px;right:6px;top:-11px;border-top:1px solid #ffffff2e;pointer-events:none}
 aside.glass>#akun{margin-top:12px;position:sticky;bottom:0;background:#14213d;box-shadow:0 0 0 8px #14213d}
 aside.glass>#akun:hover{background:#22325a}
+
+/* Kartu ringkasan Beranda memenuhi lebar halaman */
+#pantau{display:flex;flex-wrap:wrap}
+#pantau>.info{flex:1 1 280px}
+#pantau>.akhir{flex:1 0 100%}
