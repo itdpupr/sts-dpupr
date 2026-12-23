@@ -10,24 +10,7 @@ document.body.insertAdjacentHTML('beforeend',`
 <div id="mk" data-mood="senang" hidden>
  <button type="button" id="mk-chat" aria-label="Buka chat" title="Buka chat"><svg viewBox="0 0 40 36" aria-hidden="true"><path d="M20 3C10 3 3 8.5 3 16c0 4 2 7.300 5.500 9.600L7 33l8.500-4.600c1.400.3 2.900.6 4.500.6 10 0 17-5.500 17-13S30 3 20 3z"/><path class="titik" d="M12 16h.01M20 16h.01M28 16h.01"/></svg></button>
  <button type="button" id="mk-badan" aria-label="Si Gaspol, asisten. Klik untuk melihat keadaan sistem; bisa digeser.">
-  <svg viewBox="-30 0 160 130" aria-hidden="true">
-   <ellipse class="bayang" cx="50" cy="124" rx="26" ry="4"/>
-   <g class="apung">
-    <path class="api" d="M40 108Q50 130 60 108Z"/>
-    <g class="lengan santai-kiri"><path d="M22 76Q6 84 8 96"/><circle cx="8" cy="97" r="6"/></g>
-    <g class="lengan santai-kanan"><path d="M78 76Q94 84 92 96"/><circle cx="92" cy="97" r="6"/></g>
-    <path class="petir" d="M56 2 40 22h9l-5 16 18-23h-9z"/>
-    <rect class="tubuh" x="18" y="30" width="64" height="80" rx="30"/>
-    <rect class="layar" x="25" y="40" width="50" height="40" rx="18"/>
-    <g class="alis"><path id="mk-alis"/></g>
-    <g class="mata"><ellipse cx="40" cy="57" rx="4" ry="6"/><ellipse cx="60" cy="57" rx="4" ry="6"/></g>
-    <path id="mk-mulut"/>
-    <path class="dasi" d="M45 85h10l-2 6 4 12-7 6-7-6 4-12z"/>
-    <path class="keringat" d="M80 36q6 9 0 12-6-3 0-12z"/>
-    <g id="mk-tunjuk"><path d="M0 0H30"/><circle cx="32" cy="0" r="7"/><path class="jari" d="M34 -2H46"/></g>
-   </g>
-   <text class="z" x="80" y="26">z z</text>
-  </svg>
+  <svg viewBox="-30 0 160 130" aria-hidden="true"><defs><radialGradient id="mkb" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#7b9bf5"/><stop offset="1" stop-color="#132a6e"/></radialGradient><radialGradient id="mkk" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#fffaea"/><stop offset="1" stop-color="#dcc283"/></radialGradient></defs><ellipse class="bayang" cx="50" cy="124" rx="30" ry="4"/><g class="apung"><g transform="translate(-10 2) scale(.6)"><path d="M80 190v10M92 190v10M108 190v10M120 190v10" fill="none" stroke="#d9ad52" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M52 66 36 20 80 46Q100 40 120 46L164 20 148 66Q170 96 162 142Q150 192 100 192Q50 192 38 142Q30 96 52 66Z" fill="url(#mkb)" stroke="#14213d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M66 128Q100 110 134 128Q136 182 100 186Q64 182 66 128Z" fill="url(#mkk)" stroke="#14213d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M82 150l8 7 8-7M102 150l8 7 8-7M92 168l8 7 8-7" fill="none" stroke="#b98c33" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M90 118h20l-6 10 8 30-12 12-12-12 8-30z" fill="#c0392b" stroke="#14213d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="74" cy="82" r="30" fill="url(#mkk)" stroke="none" stroke-width="0"/><circle cx="126" cy="82" r="30" fill="url(#mkk)" stroke="none" stroke-width="0"/><g class="mata"><ellipse cx="76" cy="83" rx="9" ry="10" fill="#14213d"/><ellipse cx="79" cy="79" rx="2.5" ry="3" style="fill:#fff"/><ellipse cx="124" cy="83" rx="9" ry="10" fill="#14213d"/><ellipse cx="127" cy="79" rx="2.5" ry="3" style="fill:#fff"/></g><path class="pejam" d="M62 84q12 10 24 0M114 84q12 10 24 0" fill="none" stroke="#14213d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="74" cy="82" r="27" fill="none" stroke="#d9ad52" stroke-width="6"/><circle cx="126" cy="82" r="27" fill="none" stroke="#d9ad52" stroke-width="6"/><path d="M101 80h-2" fill="none" stroke="#d9ad52" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path id="mk-alis"/><path id="mk-mulut" hidden/><path d="M89 104H111L100 122Z" fill="#ffc531" stroke="#14213d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g class="santai-kiri"><g class="turun"><path d="M46 112Q20 134 34 166Q52 156 56 130Z" fill="url(#mkb)" stroke="#14213d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g><g class="naik"><path d="M50 116Q12 96 10 58Q40 70 54 100Z" fill="url(#mkb)" stroke="#14213d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g></g><g class="santai-kanan"><g class="turun"><path d="M154 112Q180 134 166 166Q148 156 144 130Z" fill="url(#mkb)" stroke="#14213d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g><g class="naik"><path d="M150 116Q188 96 190 58Q160 70 146 100Z" fill="url(#mkb)" stroke="#14213d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g><g class="dagu"><path d="M154 114Q170 150 120 122Q132 108 154 114Z" fill="url(#mkb)" stroke="#14213d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g></g><path class="keringat" d="M170 30q10 16 0 22q-10-6 0-22z" fill="#5aa9ff" stroke="#14213d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><g class="gelembung"><circle cx="166" cy="44" r="7" fill="#fff" stroke="#14213d" stroke-width="3"/><circle cx="180" cy="22" r="11" fill="#fff" stroke="#14213d" stroke-width="3"/></g><text class="z" x="156" y="40">z z</text></g><g id="mk-tunjuk"><path d="M0 0H26"/><path class="jari" d="M26 -3L42 -6M26 0H46M26 3L42 6"/></g></g></svg>
   <span id="mk-angka" hidden></span>
  </button>
 </div>
@@ -50,10 +33,9 @@ document.body.insertAdjacentHTML('beforeend',`
 </div>`);
 const mk=$m('#mk'),balon=$m('#mk-balon'),lengan=$m('#mk-tunjuk');
 
-/* --- ekspresi: [mulut, alis] --- */
-const WAJAH={senang:['M40 69Q50 78 60 69',''],panik:['M43 73Q50 64 57 73Q50 77 43 73Z','M33 49 44 45M67 49 56 45'],cemas:['M42 73Q46 69 50 72T58 71','M34 48 45 46M66 48 55 46'],
- tegas:['M42 71H58','M34 45 45 50M66 45 55 50'],pikir:['M45 72Q52 69 58 72','M34 47H45M55 44 66 46'],sedih:['M42 74Q50 67 58 74','M34 49 45 46M66 49 55 46'],tidur:['M46 71Q50 74 54 71','']};
-function rasa(m){mk.dataset.mood=m;const[mu,al]=WAJAH[m]||WAJAH.senang;$m('#mk-mulut').setAttribute('d',mu);$m('#mk-alis').setAttribute('d',al)}
+/* --- ekspresi burung hantu: alis; sayap, mata, dan hiasan diatur di maskot.css --- */
+const ALIS={panik:'M58 46 88 56M142 46 112 56',cemas:'M58 56 86 46M142 56 114 46',tegas:'M58 46 88 55M142 46 112 55',pikir:'M60 52h28M114 56l28-12',sedih:'M58 58 86 48M142 58 114 48'};
+function rasa(m){mk.dataset.mood=m;$m('#mk-alis').setAttribute('d',ALIS[m]||'')}
 rasa('senang');
 
 /* --- keadaan sistem --- */
