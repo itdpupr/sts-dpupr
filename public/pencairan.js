@@ -143,7 +143,9 @@ function tampilBap(){
  const b=bacaBap();$('#pvbap').innerHTML=cetakanBap(b);
  const ada=new Set(db.bap.filter(x=>serumpun(x,b)).flatMap(x=>Array.from({length:x.jml},(_,i)=>x.bulan+i)));
  const kosong=BLN.slice(0,b.bulan-1).filter((_,i)=>!ada.has(i+1)),h=hitung(b);
- $('#catat').textContent=masalah(b)||(kosong.length?`Perhatian: belum ada BAP untuk ${kosong.join(', ')}, sehingga "s/d BAP yang lalu" belum lengkap.`:`Dibayar sebelumnya Rp ${rp(h.lalu)} · sisa setelah BAP ini Rp ${rp(b.cfg.total-h.sd)}`);
+ const m=masalah(b);P.bap.querySelector('.pri').disabled=!!m;
+ $('#catat').classList.toggle('awas',!!(m||kosong.length));
+ $('#catat').textContent=m||(kosong.length?`Perhatian: belum ada BAP untuk ${kosong.join(', ')}, sehingga "s/d BAP yang lalu" belum lengkap.`:`Dibayar sebelumnya Rp ${rp(h.lalu)} · sisa setelah BAP ini Rp ${rp(b.cfg.total-h.sd)}`);
 }
 const otomatis=()=>{const F=P.bap.elements;F.nilai.value=rp(Math.round(bulanan(cfgForm())*F.jml.value))};
 function isiBap(b){

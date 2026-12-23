@@ -123,8 +123,8 @@ aside{overflow:auto}nav summary{cursor:pointer;font-weight:800;padding:8px 6px;f
 <aside class="glass"><b class="brand"><img src="logo.svg" alt="">GASPOL</b><nav>
 <button data-p="beranda">Beranda</button>
 <details open><summary>Surat Tanda Setoran</summary><button data-p="buat">STS</button><button data-p="arsip">Arsip STS</button></details>
-<details open><summary>Pencairan Tenaga Keamanan</summary><button data-jk="satpam" data-p="daftar">Berita Acara Pembayaran</button><button data-jk="satpam" data-p="bap">Form BAP</button><button data-jk="satpam" data-p="kw">Kwitansi</button><button data-jk="satpam" data-p="ringkasan">Ringkasan Kontrak</button></details><details open><summary>Pencairan Tenaga Kebersihan</summary><button data-jk="bersih" data-p="daftar">Berita Acara Pembayaran</button><button data-jk="bersih" data-p="bap">Form BAP</button><button data-jk="bersih" data-p="kw">Kwitansi</button><button data-jk="bersih" data-p="ringkasan">Ringkasan Kontrak</button></details>
-<button data-p="setup">Pengaturan</button></nav><button id="akun">Keluar</button></aside>
+<details open><summary>Pencairan Tenaga Keamanan</summary><button data-jk="satpam" data-p="daftar">Daftar BAP</button><button data-jk="satpam" data-p="bap">Buat BAP</button><button data-jk="satpam" data-p="kw">Kwitansi</button><button data-jk="satpam" data-p="ringkasan">Ringkasan Kontrak</button></details><details open><summary>Pencairan Tenaga Kebersihan</summary><button data-jk="bersih" data-p="daftar">Daftar BAP</button><button data-jk="bersih" data-p="bap">Buat BAP</button><button data-jk="bersih" data-p="kw">Kwitansi</button><button data-jk="bersih" data-p="ringkasan">Ringkasan Kontrak</button></details>
+<button data-p="setup">Pengaturan</button></nav><button type="button" id="panduan">Panduan</button><button id="akun">Keluar</button></aside>
 <div id="login"><div class="merek">
 <img class="segel" src="logo.svg" alt="Logo GASPOL">
 <div class="judul"><h1>GASPOL</h1><p>Gerbang Administrasi Setoran dan Pembayaran Operasional Lainnya</p></div></div>
@@ -302,7 +302,7 @@ const orang=o=>{try{return JSON.parse(o.info)}catch{return{}}};
 // Orang yang sama (NIP sama, atau nama sama tanpa tanda baca) hanya tampil sekali.
 const sama=(nama,nip)=>String(nip||'').replace(/\D/g,'')||String(nama||'').toLowerCase().replace(/[^a-z]/g,'');
 const muat=async()=>{db=await api('data');for(const o of db.opsi.filter(o=>o.jenis==='ttd')){const x=orang(o);if(PERAN[x.jabatan]&&!db.opsi.some(p=>p.jenis===PERAN[x.jabatan]&&sama(p.nama,p.info)===sama(o.nama,x.nip)))db.opsi.push({jenis:PERAN[x.jabatan],nama:o.nama,info:x.nip})}pilihTA(taAktif);arsip();setup();hak();luar(false)};
-const PENCAIRAN={daftar:'Berita Acara Pembayaran',bap:'Form BAP',kw:'Kwitansi',ringkasan:'Ringkasan Kontrak'};
+const PENCAIRAN={daftar:'Daftar BAP',bap:'Buat BAP',kw:'Kwitansi',ringkasan:'Ringkasan Kontrak'};
 const kunciMenu=(p,jk)=>(jk==='bersih'&&p in PENCAIRAN?'k_':'')+p;
 const LAYANAN={'Surat Tanda Setoran':{buat:'STS',arsip:'Arsip STS'},'Pencairan Tenaga Keamanan':PENCAIRAN,'Pencairan Tenaga Kebersihan':Object.fromEntries(Object.entries(PENCAIRAN).map(([k,l])=>['k_'+k,l])),'Lainnya':{setup:'Pengaturan'}};
 const MENU=Object.assign({},...Object.values(LAYANAN));
@@ -339,6 +339,7 @@ $('#fl').onsubmit=async e=>{e.preventDefault();
  finally{tombol.disabled=false;tombol.textContent='Masuk'}};
 function buka(p){
  if(!bolehMenu(kunciMenu(p,JK)))return say('Menu ini tidak tersedia untuk akun Anda');
+ document.body.dataset.jk=p in PENCAIRAN?JK:'';
  tc.hidden=p!=='buat';$('#pilihTA').hidden=!['daftar','bap','kw','ringkasan','setup'].includes(p);$('#preview').classList.remove('besar');
  document.querySelectorAll('.pv').forEach(p=>p.classList.remove('besar'));
  document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==p);
@@ -428,7 +429,9 @@ $('#setup').onclick=async e=>{const t=e.target.closest('button');if(!t)return;
 if(innerWidth<860)document.body.classList.add('hide');
 document.querySelectorAll('[data-ke]').forEach(b=>b.onclick=()=>$(`aside nav [data-p=${b.dataset.ke}]${b.dataset.jk?`[data-jk=${b.dataset.jk}]`:''}`).click());
 $('#preview').onclick=e=>e.currentTarget.classList.toggle('besar');
-</script><script src="pencairan.js"></script><script>
+</script><script src="pencairan.js"></script>
+<script src="bantuan.js"></script><script>
 document.fonts.load('9.2px Carlito').then(()=>tampil()).catch(()=>{});
 buka('beranda');muat().then(()=>isi(),()=>{});
-</script></body></html>
+</script>
+</body></html>
