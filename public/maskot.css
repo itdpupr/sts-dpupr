@@ -1,7 +1,7 @@
 /* Si Gaspol */
 #mk{position:fixed;z-index:900;width:112px;transition:left .7s cubic-bezier(.34,1.3,.5,1),top .7s cubic-bezier(.34,1.3,.5,1)}
 #mk.ditarik{transition:none}
-#mk[hidden],#mk-balon[hidden],#mk-angka[hidden],#mk-saklar[hidden],#mk-tanya[hidden]{display:none!important}
+#mk[hidden],#mk-balon[hidden],#mk-angka[hidden],#mk-buka[hidden],#mk-tanya[hidden]{display:none!important}
 #mk-badan,#mk-badan:hover,#mk-badan:active{display:block;width:100%;padding:0;border:0;background:none;box-shadow:none;transform:none;min-height:0;cursor:grab;touch-action:none}
 #mk svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 1px #fff)}
 #mk .apung{animation:mk-apung 3s ease-in-out infinite;transform-origin:50px 70px;transition:rotate .3s}
@@ -34,7 +34,7 @@
 #mk-daftar{list-style:none;margin:0 0 10px;padding:0}#mk-daftar button{width:100%;text-align:left;font-weight:400;font-size:13px;margin-top:6px;background:#fff8e6;border-color:#e5b93c}
 #mk-tanya{display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}#mk-tanya input{flex:1;min-width:0}
 .mk-sasaran{outline:3px solid #e0a100!important;outline-offset:3px;animation:mk-sorot 1s ease-in-out infinite alternate}
-#mk-saklar{width:100%;margin-bottom:8px;background:none;color:inherit;border:1px solid #ffffff33}
+#mk-buka,#mk-buka:hover,#mk-buka:active{position:fixed;right:0;bottom:24px;z-index:900;width:30px;min-height:56px;padding:0;border:2px solid #d9ad52;border-right:0;border-radius:14px 0 0 14px;background:#14213d;color:#f0d28c;font-size:26px;line-height:1;transform:none;box-shadow:0 4px 14px #14213d4d}
 /* Ruang di bawah agar tombol paling bawah tidak tertutup maskot; pesan toast dipindah ke tengah */
 body:not(.luar) main{padding-bottom:120px}
 #msg{right:auto;left:50%;transform:translateX(-50%);z-index:950}

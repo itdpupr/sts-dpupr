@@ -30,7 +30,7 @@ Cetak: skala 100%, tanpa header/footer, kertas 8,5 × 14 inci.
 
 ## Maskot Si Gaspol
 Jalan tanpa API apa pun: mengingatkan BAP yang belum dibuat, data kontrak kosong, anggaran kurang, dan persiapan tahun baru.
-Klik untuk melihat semua pengingat, geser untuk memindahkan, "Nanti Aja" menunda 2 jam, "Sembunyikan saya" mematikannya (nyalakan lagi lewat menu samping).
+Klik untuk melihat semua pengingat, geser untuk memindahkan, "Nanti Aja" menunda 2 jam, "Sembunyikan saya" mematikannya (munculkan lagi lewat tombol panah ‹ di tepi kanan bawah layar).
 
 ## Tutorial: tanya-jawab dengan Gemini (opsional)
 1. Buka https://aistudio.google.com/apikey, masuk dengan akun Google, klik **Create API key**, lalu salin kuncinya.

@@ -35,7 +35,7 @@ document.body.insertAdjacentHTML('beforeend',`
  <p id="mk-teks" aria-live="polite"></p>
  <ul id="mk-daftar"></ul>
  <div id="mk-aksi"></div>
- <form id="mk-tanya" hidden><input name="tanya" maxlength="300" placeholder="Tanya Si Gaspol…" aria-label="Tanya Si Gaspol" autocomplete="off"><button class="pri">Kirim</button></form>
+ <form id="mk-tanya"><input name="tanya" maxlength="300" placeholder="Tanya Si Gaspol…" aria-label="Tanya Si Gaspol" autocomplete="off"><button class="pri">Kirim</button></form>
 </div>`);
 const mk=$m('#mk'),balon=$m('#mk-balon'),lengan=$m('#mk-tunjuk');
 
@@ -142,6 +142,7 @@ function letakkanBalon(p,el){
 }
 
 /* --- balon bicara --- */
+let obrolan=[];
 let kini=null,sibuk=false,diamSejak=Date.now();
 function tombol(label,fn,utama){const b=document.createElement('button');b.type='button';b.textContent=label;if(utama)b.className='pri';b.onclick=fn;return b}
 function ucap(pesan,daftar=[]){
@@ -152,7 +153,7 @@ function ucap(pesan,daftar=[]){
  if(pesan.aksi)aksi.push(tombol(pesan.aksi[0],()=>{tutup();pesan.aksi[1]()},true));
  if(pesan.id)aksi.push(tombol('Nanti Aja',()=>nanti(pesan.id)));
  $m('#mk-aksi').replaceChildren(...aksi);
- $m('#mk-tanya').hidden=!db.ai;
+ $m('#mk-tanya').hidden=false;
  balon.hidden=false;letakkan();
  // Petunjuk singkat (tanpa tombol) menutup sendiri
  if(!pesan.id&&!pesan.aksi&&pesan.sasar)setTimeout(()=>{if(kini===pesan)tutup()},8000);
@@ -192,30 +193,35 @@ document.addEventListener('focusin',e=>{if(e.target.closest('main input,main sel
 document.addEventListener('input',e=>{diamSejak=Date.now();if(e.isTrusted&&!balon.contains(e.target))tutup()});
 document.addEventListener('click',e=>{if(e.isTrusted&&e.target.closest('aside nav button,[data-ke]'))tutup()});
 
+// Chat: tiga tanya-jawab terakhir ditampilkan (hanya di memori, hilang saat halaman dimuat ulang)
+const teksObrolan=()=>obrolan.slice(-3).map(o=>`Anda: ${o.q}\nGaspol: ${o.a}`).join('\n\n');
+function tampilObrolan(mood){ucap({mood,teks:teksObrolan()});balon.scrollTop=balon.scrollHeight;$m('#mk-tanya input').focus()}
 $m('#mk-tanya').onsubmit=async e=>{e.preventDefault();
  const input=e.target.elements.tanya,q=input.value.trim();if(!q||sibuk)return;
- sibuk=true;input.value='';const{ringkas,L}=keadaan();
- ucap({mood:'pikir',teks:'Sebentar, saya pikirkan…'});
- const giliran=kini;
+ input.value='';const o={q,a:'…'};obrolan.push(o);
+ if(!db.ai){o.a='Chat AI belum aktif. Admin perlu memasang GEMINI_API_KEY di Cloudflare (lihat README). Pengingat saya tetap jalan.';return tampilObrolan('sedih')}
+ sibuk=true;const{ringkas,L}=keadaan();tampilObrolan('pikir');
+ const giliran=kini;let mood='senang';
  try{
   const r=await fetch('/api/asisten',{method:'POST',body:JSON.stringify({tanya:q,konteks:[...ringkas,...L.map(x=>'Perlu dikerjakan: '+x.teks)].join('\n')})});
   const j=await r.json().catch(()=>({error:'Server tidak merespons'}));
-  if(kini===giliran)ucap(r.ok?{mood:'senang',teks:j.jawab}:{mood:'sedih',teks:j.error});
- }catch{if(kini===giliran)ucap({mood:'sedih',teks:'Koneksi bermasalah. Coba lagi, ya.'})}
- finally{sibuk=false}};
+  o.a=r.ok?j.jawab:j.error;if(!r.ok)mood='sedih';
+ }catch{o.a='Koneksi bermasalah. Coba lagi, ya.';mood='sedih'}
+ finally{sibuk=false}
+ if(kini===giliran)tampilObrolan(mood)};
 
-/* --- tombol nyalakan/matikan di menu --- */
-const saklar=document.createElement('button');saklar.type='button';saklar.id='mk-saklar';saklar.textContent='Tampilkan maskot';saklar.hidden=true;
-$m('#akun').before(saklar);
-saklar.onclick=()=>{simpan('mati',false);simpan('tunda',{});sudah='';periksa();panel()};
+/* --- tab panah di tepi kanan untuk memunculkan maskot --- */
+const buka=document.createElement('button');buka.type='button';buka.id='mk-buka';buka.textContent='‹';buka.title='Tampilkan Si Gaspol';buka.setAttribute('aria-label','Tampilkan Si Gaspol');buka.hidden=true;
+document.body.append(buka);
+buka.onclick=()=>{simpan('mati',false);simpan('tunda',{});sudah='';mk.style.left=innerWidth+'px';mk.style.top=posRumah().y+'px';periksa();panel()};
 
 /* --- pemantau --- */
 let user=null,sudah='',mulai=0;
 function periksa(){
  const siap=!document.body.classList.contains('luar')&&typeof db!=='undefined'&&db?.menu&&db.user&&taAktif;
- if(!siap){mk.hidden=balon.hidden=true;sorotSasaran(null);user=null;sudah='';return}
- if(user!==db.user){user=db.user;rumah=ambil('rumah',null);mulai=Date.now();sudah='';tutup()}
- const mati=ambil('mati',false);saklar.hidden=!mati;
+ if(!siap){mk.hidden=balon.hidden=buka.hidden=true;sorotSasaran(null);user=null;sudah='';return}
+ if(user!==db.user){user=db.user;obrolan=[];rumah=ambil('rumah',null);mulai=Date.now();sudah='';tutup()}
+ const mati=ambil('mati',false);buka.hidden=!mati||!!($m('#sorot')||$m('.besar'));
  // Menyingkir selama panduan atau pratinjau diperbesar
  if(mati||$m('#sorot')||$m('.besar')){mk.hidden=balon.hidden=true;sorotSasaran(null);mulai=Date.now();return}
  mk.hidden=false;

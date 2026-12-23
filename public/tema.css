@@ -89,3 +89,12 @@ aside nav button[data-jk=bersih].on{background:linear-gradient(90deg,#6fcf9b,#b5
 .keliru{border-color:#c0392b!important;background:#fff5f4}.pesan{display:block;color:#c0392b;font-weight:700;margin-top:2px}
 .intip{display:none}
 @media(max-width:1000px){.intip{display:block;width:100%;margin:8px 0}#pvbap:not(.tampil),#pvkw:not(.tampil),#pvrk:not(.tampil){display:none!important}}
+
+/* Sidebar: garis pemisah antar menu induk, Keluar menempel di bawah */
+aside.glass{display:flex;flex-direction:column}
+aside.glass>*{flex-shrink:0}
+aside.glass>nav{flex-grow:1}
+aside nav>:not([hidden])~:not([hidden]){position:relative;margin-top:21px}
+aside nav>:not([hidden])~:not([hidden])::before{content:'';position:absolute;left:6px;right:6px;top:-11px;border-top:1px solid #ffffff2e;pointer-events:none}
+aside.glass>#akun{margin-top:12px;position:sticky;bottom:0;background:#14213d;box-shadow:0 0 0 8px #14213d}
+aside.glass>#akun:hover{background:#22325a}
